@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="84" height="88" viewBox="0 0 84 88">
+  <path fill="#e6f3fd" stroke="#3175a9" stroke-width="3" stroke-linejoin="round"
+        d="M17 4h37l21 21v53q0 6-6 6H17q-6 0-6-6V10q0-6 6-6z"/>
+  <path fill="#8dc7eb" d="M54 5v20h20z"/>
+  <path stroke="#3175a9" stroke-width="3.5" stroke-linecap="round" d="M22 19h18M22 30h24M22 73h36"/>
+  <rect x="1" y="39" width="68" height="27" rx="5" fill="#1464a0"/>
+  <text text-anchor="middle" font-family="Arial, sans-serif" font-size="21" font-weight="bold" x="35" y="60" fill="white">SQL</text>
+</svg>

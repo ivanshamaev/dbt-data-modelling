@@ -1,0 +1,466 @@
+ Container retailco-generator-check-postgres-1  Running
+ Container retailco-generator-check-postgres-1  Waiting
+ Container retailco-generator-check-postgres-1  Healthy
+База для аудита в локальном Compose-проекте retailco-generator-check — generator_audit_six_1797709914_42675
+NOTICE:  schema "crm" does not exist, skipping
+NOTICE:  schema "erp" does not exist, skipping
+NOTICE:  schema "meta" does not exist, skipping
+NOTICE:  function meta.seed_history(date) does not exist, skipping
+NOTICE:  [seed] stores… 2026-12-19 19:51:54.819755+00
+NOTICE:  [seed] categories… 2026-12-19 19:51:54.820566+00
+NOTICE:  [seed] products… 2026-12-19 19:51:54.83468+00
+NOTICE:  [seed] customers… 2026-12-19 19:51:54.839384+00
+NOTICE:  [seed] assortment… 2026-12-19 19:51:54.840757+00
+NOTICE:  [seed] promotions… 2026-12-19 19:51:54.849708+00
+NOTICE:  [seed] заказы: 2026-06-24
+NOTICE:  [seed] остатки: 2026-06-24
+ seed_history
+--------------
+
+(1 row)
+
+NOTICE:  PASS: смена DateStyle и продолжение истории со старым T0
+NOTICE:  [seed] stores… 2026-12-19 19:51:55.303773+00
+NOTICE:  [seed] categories… 2026-12-19 19:51:55.30453+00
+NOTICE:  [seed] products… 2026-12-19 19:51:55.318952+00
+NOTICE:  [seed] customers… 2026-12-19 19:51:55.330305+00
+NOTICE:  [seed] assortment… 2026-12-19 19:51:55.363787+00
+NOTICE:  [seed] promotions… 2026-12-19 19:51:55.388303+00
+NOTICE:  [seed] заказы: 2026-06-01
+NOTICE:  [seed] остатки: 2026-06-01
+                                         version                                          | seed_history
+------------------------------------------------------------------------------------------+--------------
+ PostgreSQL 17.11 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit |
+(1 row)
+
+ checked_through
+-----------------
+ 2026-06-30
+(1 row)
+
+             rule             | violations
+------------------------------+------------
+ order_customer_time          |          0
+ order_store_time             |          0
+ order_store_channel          |          0
+ line_product_time            |          0
+ line_assortment              |          0
+ order_total_and_lines        |          0
+ line_amount_rule             |          0
+ payment_net_balance          |          0
+ unpaid_has_payment           |          0
+ payment_refund_bounds        |          0
+ payment_status_amount        |          0
+ return_after_delivery        |          0
+ return_qty_and_money         |          0
+ returned_order_complete      |          0
+ shop_checkout                |          0
+ pending_return_schedule      |          0
+ order_lifecycle              |          0
+ no_future_order_events       |          0
+ no_future_payment_events     |          0
+ no_future_return_events      |          0
+ promotion_status_dates       |          0
+ crm_delivery_time            |          0
+ crm_only_intentional_orphans |          0
+ crm_order_promotion_time     |          0
+ crm_duplicate_participation  |          0
+ inventory_reserved           |          0
+ inventory_store_product_time |          0
+ inventory_balance_equation   |          0
+ inventory_day_continuity     |          0
+ inventory_matches_movements  |          0
+(30 rows)
+
+NOTICE:  PASS: 30 бизнес-контрактов генератора
+        rule        | violations
+--------------------+------------
+ stock_events       |          0
+ stock_coverage     |          0
+ closing_balance    |          0
+ status_and_dates   |          0
+ split_amounts      |          0
+ payment_channel    |          0
+ promotion_delivery |          0
+ line_watermarks    |          0
+(8 rows)
+
+NOTICE:  PASS: 8 межтабличных сверок
+ orders | wrong_charge | wrong_discount | wrong_refund
+--------+--------------+----------------+--------------
+   3263 |            0 |              0 |            0
+(1 row)
+
+NOTICE:  PASS: исходное списание, стоимость после скидок и возмещение
+ checked_through
+-----------------
+ 2026-07-31
+(1 row)
+
+             rule             | violations
+------------------------------+------------
+ order_customer_time          |          0
+ order_store_time             |          0
+ order_store_channel          |          0
+ line_product_time            |          0
+ line_assortment              |          0
+ order_total_and_lines        |          0
+ line_amount_rule             |          0
+ payment_net_balance          |          0
+ unpaid_has_payment           |          0
+ payment_refund_bounds        |          0
+ payment_status_amount        |          0
+ return_after_delivery        |          0
+ return_qty_and_money         |          0
+ returned_order_complete      |          0
+ shop_checkout                |          0
+ pending_return_schedule      |          0
+ order_lifecycle              |          0
+ no_future_order_events       |          0
+ no_future_payment_events     |          0
+ no_future_return_events      |          0
+ promotion_status_dates       |          0
+ crm_delivery_time            |          0
+ crm_only_intentional_orphans |          0
+ crm_order_promotion_time     |          0
+ crm_duplicate_participation  |          0
+ inventory_reserved           |          0
+ inventory_store_product_time |          0
+ inventory_balance_equation   |          0
+ inventory_day_continuity     |          0
+ inventory_matches_movements  |          0
+(30 rows)
+
+NOTICE:  PASS: 30 бизнес-контрактов генератора
+        rule        | violations
+--------------------+------------
+ stock_events       |          0
+ stock_coverage     |          0
+ closing_balance    |          0
+ status_and_dates   |          0
+ split_amounts      |          0
+ payment_channel    |          0
+ promotion_delivery |          0
+ line_watermarks    |          0
+(8 rows)
+
+NOTICE:  PASS: 8 межтабличных сверок
+ orders | wrong_charge | wrong_discount | wrong_refund
+--------+--------------+----------------+--------------
+   7399 |            0 |              0 |            0
+(1 row)
+
+NOTICE:  PASS: исходное списание, стоимость после скидок и возмещение
+ checked_through
+-----------------
+ 2026-08-31
+(1 row)
+
+             rule             | violations
+------------------------------+------------
+ order_customer_time          |          0
+ order_store_time             |          0
+ order_store_channel          |          0
+ line_product_time            |          0
+ line_assortment              |          0
+ order_total_and_lines        |          0
+ line_amount_rule             |          0
+ payment_net_balance          |          0
+ unpaid_has_payment           |          0
+ payment_refund_bounds        |          0
+ payment_status_amount        |          0
+ return_after_delivery        |          0
+ return_qty_and_money         |          0
+ returned_order_complete      |          0
+ shop_checkout                |          0
+ pending_return_schedule      |          0
+ order_lifecycle              |          0
+ no_future_order_events       |          0
+ no_future_payment_events     |          0
+ no_future_return_events      |          0
+ promotion_status_dates       |          0
+ crm_delivery_time            |          0
+ crm_only_intentional_orphans |          0
+ crm_order_promotion_time     |          0
+ crm_duplicate_participation  |          0
+ inventory_reserved           |          0
+ inventory_store_product_time |          0
+ inventory_balance_equation   |          0
+ inventory_day_continuity     |          0
+ inventory_matches_movements  |          0
+(30 rows)
+
+NOTICE:  PASS: 30 бизнес-контрактов генератора
+        rule        | violations
+--------------------+------------
+ stock_events       |          0
+ stock_coverage     |          0
+ closing_balance    |          0
+ status_and_dates   |          0
+ split_amounts      |          0
+ payment_channel    |          0
+ promotion_delivery |          0
+ line_watermarks    |          0
+(8 rows)
+
+NOTICE:  PASS: 8 межтабличных сверок
+ orders | wrong_charge | wrong_discount | wrong_refund
+--------+--------------+----------------+--------------
+  11583 |            0 |              0 |            0
+(1 row)
+
+NOTICE:  PASS: исходное списание, стоимость после скидок и возмещение
+ checked_through
+-----------------
+ 2026-09-30
+(1 row)
+
+             rule             | violations
+------------------------------+------------
+ order_customer_time          |          0
+ order_store_time             |          0
+ order_store_channel          |          0
+ line_product_time            |          0
+ line_assortment              |          0
+ order_total_and_lines        |          0
+ line_amount_rule             |          0
+ payment_net_balance          |          0
+ unpaid_has_payment           |          0
+ payment_refund_bounds        |          0
+ payment_status_amount        |          0
+ return_after_delivery        |          0
+ return_qty_and_money         |          0
+ returned_order_complete      |          0
+ shop_checkout                |          0
+ pending_return_schedule      |          0
+ order_lifecycle              |          0
+ no_future_order_events       |          0
+ no_future_payment_events     |          0
+ no_future_return_events      |          0
+ promotion_status_dates       |          0
+ crm_delivery_time            |          0
+ crm_only_intentional_orphans |          0
+ crm_order_promotion_time     |          0
+ crm_duplicate_participation  |          0
+ inventory_reserved           |          0
+ inventory_store_product_time |          0
+ inventory_balance_equation   |          0
+ inventory_day_continuity     |          0
+ inventory_matches_movements  |          0
+(30 rows)
+
+NOTICE:  PASS: 30 бизнес-контрактов генератора
+        rule        | violations
+--------------------+------------
+ stock_events       |          0
+ stock_coverage     |          0
+ closing_balance    |          0
+ status_and_dates   |          0
+ split_amounts      |          0
+ payment_channel    |          0
+ promotion_delivery |          0
+ line_watermarks    |          0
+(8 rows)
+
+NOTICE:  PASS: 8 межтабличных сверок
+ orders | wrong_charge | wrong_discount | wrong_refund
+--------+--------------+----------------+--------------
+  15579 |            0 |              0 |            0
+(1 row)
+
+NOTICE:  PASS: исходное списание, стоимость после скидок и возмещение
+ checked_through
+-----------------
+ 2026-10-31
+(1 row)
+
+             rule             | violations
+------------------------------+------------
+ order_customer_time          |          0
+ order_store_time             |          0
+ order_store_channel          |          0
+ line_product_time            |          0
+ line_assortment              |          0
+ order_total_and_lines        |          0
+ line_amount_rule             |          0
+ payment_net_balance          |          0
+ unpaid_has_payment           |          0
+ payment_refund_bounds        |          0
+ payment_status_amount        |          0
+ return_after_delivery        |          0
+ return_qty_and_money         |          0
+ returned_order_complete      |          0
+ shop_checkout                |          0
+ pending_return_schedule      |          0
+ order_lifecycle              |          0
+ no_future_order_events       |          0
+ no_future_payment_events     |          0
+ no_future_return_events      |          0
+ promotion_status_dates       |          0
+ crm_delivery_time            |          0
+ crm_only_intentional_orphans |          0
+ crm_order_promotion_time     |          0
+ crm_duplicate_participation  |          0
+ inventory_reserved           |          0
+ inventory_store_product_time |          0
+ inventory_balance_equation   |          0
+ inventory_day_continuity     |          0
+ inventory_matches_movements  |          0
+(30 rows)
+
+NOTICE:  PASS: 30 бизнес-контрактов генератора
+        rule        | violations
+--------------------+------------
+ stock_events       |          0
+ stock_coverage     |          0
+ closing_balance    |          0
+ status_and_dates   |          0
+ split_amounts      |          0
+ payment_channel    |          0
+ promotion_delivery |          0
+ line_watermarks    |          0
+(8 rows)
+
+NOTICE:  PASS: 8 межтабличных сверок
+ orders | wrong_charge | wrong_discount | wrong_refund
+--------+--------------+----------------+--------------
+  19751 |            0 |              0 |            0
+(1 row)
+
+NOTICE:  PASS: исходное списание, стоимость после скидок и возмещение
+ checked_through
+-----------------
+ 2026-11-30
+(1 row)
+
+             rule             | violations
+------------------------------+------------
+ order_customer_time          |          0
+ order_store_time             |          0
+ order_store_channel          |          0
+ line_product_time            |          0
+ line_assortment              |          0
+ order_total_and_lines        |          0
+ line_amount_rule             |          0
+ payment_net_balance          |          0
+ unpaid_has_payment           |          0
+ payment_refund_bounds        |          0
+ payment_status_amount        |          0
+ return_after_delivery        |          0
+ return_qty_and_money         |          0
+ returned_order_complete      |          0
+ shop_checkout                |          0
+ pending_return_schedule      |          0
+ order_lifecycle              |          0
+ no_future_order_events       |          0
+ no_future_payment_events     |          0
+ no_future_return_events      |          0
+ promotion_status_dates       |          0
+ crm_delivery_time            |          0
+ crm_only_intentional_orphans |          0
+ crm_order_promotion_time     |          0
+ crm_duplicate_participation  |          0
+ inventory_reserved           |          0
+ inventory_store_product_time |          0
+ inventory_balance_equation   |          0
+ inventory_day_continuity     |          0
+ inventory_matches_movements  |          0
+(30 rows)
+
+NOTICE:  PASS: 30 бизнес-контрактов генератора
+        rule        | violations
+--------------------+------------
+ stock_events       |          0
+ stock_coverage     |          0
+ closing_balance    |          0
+ status_and_dates   |          0
+ split_amounts      |          0
+ payment_channel    |          0
+ promotion_delivery |          0
+ line_watermarks    |          0
+(8 rows)
+
+NOTICE:  PASS: 8 межтабличных сверок
+ orders | wrong_charge | wrong_discount | wrong_refund
+--------+--------------+----------------+--------------
+  23777 |            0 |              0 |            0
+(1 row)
+
+NOTICE:  PASS: исходное списание, стоимость после скидок и возмещение
+     metric     | days | mismatches
+----------------+------+------------
+ cancelled      |  153 |          0
+ crm_rows       |  153 |          0
+ delivered      |  153 |          0
+ inventory_rows |  153 |          0
+ paid           |  153 |          0
+ returns_new    |  153 |          0
+ shipped        |  153 |          0
+(7 rows)
+
+NOTICE:  PASS: 183 дня заказов, 153 закрытия операционного дня, 1071 сверка показателей журнала
+  month  | orders | paid_orders | cancelled
+---------+--------+-------------+-----------
+ 2026-06 |   3265 |        3174 |       100
+ 2026-07 |   4136 |        4025 |       113
+ 2026-08 |   4184 |        4094 |        91
+ 2026-09 |   3996 |        3898 |        99
+ 2026-10 |   4172 |        4082 |        91
+ 2026-11 |   4024 |        3845 |        85
+(6 rows)
+
+      source_table       | rows
+-------------------------+------
+ crm.promo_participation | 2691
+(1 row)
+
+  source_table  | rows
+----------------+------
+ crm.promotions |   60
+(1 row)
+
+  source_table  | rows
+----------------+------
+ erp.categories |  325
+(1 row)
+
+ source_table  | rows
+---------------+------
+ erp.customers | 5000
+(1 row)
+
+ source_table  |  rows
+---------------+--------
+ erp.inventory | 181362
+(1 row)
+
+  source_table   | rows
+-----------------+-------
+ erp.order_lines | 68979
+(1 row)
+
+ source_table | rows
+--------------+-------
+ erp.orders   | 23777
+(1 row)
+
+ source_table | rows
+--------------+-------
+ erp.payments | 24723
+(1 row)
+
+ source_table | rows
+--------------+------
+ erp.products |  160
+(1 row)
+
+ source_table | rows
+--------------+------
+ erp.returns  | 2450
+(1 row)
+
+ source_table | rows
+--------------+------
+ erp.stores   |   16
+(1 row)
+

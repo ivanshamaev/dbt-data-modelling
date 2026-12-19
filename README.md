@@ -14,23 +14,45 @@ dbt-модели RetailCo (пять контуров методологий) и 
 
 ## Поток данных от генератора до витрин
 
-![Поток данных RetailCo от генератора PostgreSQL через StarRocks и dbt до витрин пяти контуров](docs/data-flow.svg)
+[![Архитектура RetailCo. Генератор PostgreSQL наполняет ERP и CRM, StarRocks читает их через JDBC, а dbt строит 16 витрин в пяти контурах](docs/data-flow.svg)](docs/data-flow.svg)
 
-[Открыть SVG в полном размере](docs/data-flow.svg) · [Код диаграммы](scripts/data_flow.py) · [Источники dbt](dbt/models/sources.yml)
+[Открыть SVG в полном размере](docs/data-flow.svg) · [Код диаграммы](scripts/data_flow.py) · [Источники dbt](dbt/models/sources.yml) · [Каталоги StarRocks](sql/02_catalogs.sql)
 
-Генератор создаёт историю в PostgreSQL и затем добавляет по одному дню.
-При `dbt build` адаптер `dbt-starrocks` передаёт SQL в StarRocks. Движок читает
-ERP и CRM через JDBC-каталог `erp_pg` и выполняет модели в порядке зависимостей
-`source()` и `ref()`.
+[Генератор](sql/01_generator.sql) создаёт историю в PostgreSQL через `meta.seed_history()`.
+Каждый вызов `meta.simulate_day()` добавляет один день. При `dbt build` адаптер
+`dbt-starrocks` передаёт SQL в StarRocks. Движок читает 9 таблиц ERP и 2 таблицы
+CRM через JDBC-каталог `erp_pg` и выполняет модели в порядке зависимостей dbt.
 
-Четыре контура используют общий Bronze. Боковые стрелки показывают прямые
-зависимости в обход промежуточного слоя. Например, ядро Anchor читает общий
-Bronze напрямую. У Medallion свой Bronze с отдельным чтением тех же источников.
+**Серые стрелки** показывают путь данных, **оранжевая** — запуск моделей через dbt,
+**зелёные** — чтение и запись таблиц Iceberg. StarRocks обращается к каталогу
+Lakekeeper по REST и к файлам в RustFS по S3. Звезда и витрины Kimball хранятся
+внутри StarRocks в `default_catalog.analytics`.
 
 Каждый контур публикует три сопоставимые витрины продаж, LTV и эффекта акций.
 В Data Vault есть ещё `im_promo` для сравнения заказов с акцией и без неё.
-Команда `make reconcile` сверяет результаты контуров, а `make kpi` запускает
-13 аналитических запросов к звезде Kimball.
+Команда `make reconcile` [сверяет результаты контуров](tests/reconcile.sql),
+а `make kpi` запускает [13 аналитических запросов](queries) к звезде Kimball.
+
+<details>
+<summary>Как связаны слои dbt в каждом контуре</summary>
+
+Inmon, Kimball, Data Vault и Anchor используют общий слой `iceberg.bronze`
+из 11 моделей `raw_*`. Medallion независимо читает те же источники в
+`iceberg.med_bronze` через 11 моделей `brz_*`.
+
+| Контур | Подготовка данных | Ядро или Silver | Схема витрин |
+| --- | --- | --- | --- |
+| [Inmon](dbt/models/inmon) | `inmon_stage` | `inmon_core` · 3НФ | `inmon_marts` |
+| [Kimball](dbt/models/kimball) | `kimball_stage`, включая историю | `analytics` · измерения и факты | `analytics` |
+| [Data Vault](dbt/models/vault) | `vault_stage` | `vault_core` · Hub, Link, Satellite, PIT и Bridge | `vault_marts` |
+| [Anchor](dbt/models/anchor) | Ядро читает Bronze напрямую | `anchor_core` · 6НФ и последние состояния | `anchor_marts` |
+| [Medallion](dbt/models/medallion) | `med_bronze` | `med_silver` · сущности и версии | `med_gold` |
+
+Часть моделей ядер Inmon, Kimball и Data Vault читает Bronze напрямую.
+Витрина `dm_promo_effect` также использует данные из `inmon_stage`.
+В Anchor слой `anchor_stage` строится отдельно и не участвует в расчёте витрин.
+
+</details>
 
 <details>
 <summary>Как обновить диаграмму</summary>
@@ -43,8 +65,10 @@ python -m pip install diagrams==0.25.1
 python scripts/data_flow.py
 ```
 
-Скрипт обновляет `docs/data-flow.svg`. Число моделей и имена витрин он получает
-из `dbt/models`. При изменении связей между слоями обновите их в скрипте.
+Скрипт обновляет `docs/data-flow.svg`. Он получает число моделей и имена витрин
+из `dbt/models` и встраивает [значки и логотипы](scripts/diagram_assets)
+в SVG. Для повторной генерации после установки зависимостей не нужны сеть
+и запущенный стенд. При изменении связей между слоями обновите их в скрипте.
 
 </details>
 

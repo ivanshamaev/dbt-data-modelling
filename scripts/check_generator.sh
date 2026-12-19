@@ -43,6 +43,9 @@ load_sources
 "${psql[@]}" < tests/generator_business_contracts.sql
 "${psql[@]}" < tests/generator_consistency.sql
 "${psql[@]}" < tests/generator_accounting.sql
+"${psql[@]}" < tests/generator_calendar.sql
+"${psql[@]}" < tests/generator_numbering.sql
+"${psql[@]}" < tests/generator_money.sql
 "${psql[@]}" < tests/generator_business_contracts.sql
 "${psql[@]}" < tests/generator_consistency.sql
 printf 'PASS: проверки генератора в изолированной базе.\n'

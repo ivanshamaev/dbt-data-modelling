@@ -3,8 +3,14 @@
 -- Изменение договоров источника требует нового изолированного источника и новой Bronze.
 
 CREATE OR REPLACE FUNCTION meta.day_seed(p_date date)
-RETURNS double precision LANGUAGE sql AS $$
+RETURNS double precision LANGUAGE sql SET DateStyle = 'ISO, MDY' AS $$
   SELECT ((hashtext(p_date::text))::numeric / 2147483648.0 + 1.0) / 2.0
+$$;
+
+-- Минимальная длина кода. При росте номера сохраняем все цифры.
+CREATE OR REPLACE FUNCTION meta.format_number(p_number bigint, p_min_width integer)
+RETURNS text LANGUAGE sql IMMUTABLE STRICT AS $$
+  SELECT lpad(p_number::text, greatest(p_min_width, length(p_number::text)), '0')
 $$;
 
 -- Перенумерация ассортимента магазина (rn = 1..cnt; O(1)-выбор по (store_id, rn))
@@ -123,7 +129,7 @@ BEGIN
   )
   INSERT INTO erp.orders(order_id, order_no, customer_id, store_id, channel, status, order_ts,
                          paid_at, shipped_at, delivered_at, cancelled_at, total_amount, updated_at)
-  SELECT nextval('meta.seq_order'), 'ORD-' || lpad(nextval('meta.seq_order_no')::text, 7, '0'),
+  SELECT nextval('meta.seq_order'), 'ORD-' || meta.format_number(nextval('meta.seq_order_no'), 7),
     customers[1 + floor(cu * array_length(customers, 1))::int],
     CASE WHEN channel = 'shop' THEN stores[1 + floor(st * array_length(stores, 1))::int] ELSE 15 END,
     channel, CASE WHEN ca IS NOT NULL THEN 'cancelled' WHEN de IS NOT NULL THEN 'delivered'
@@ -336,7 +342,7 @@ DROP FUNCTION IF EXISTS meta.seed_history(date);
 CREATE OR REPLACE FUNCTION meta.seed_history(
   p_t0 date DEFAULT current_date - 60, p_history_days integer DEFAULT 1155,
   p_customers integer DEFAULT 50000, p_products integer DEFAULT 5000, p_daily_orders integer DEFAULT 350)
-RETURNS void LANGUAGE plpgsql SET TimeZone = 'UTC' AS $$
+RETURNS void LANGUAGE plpgsql SET TimeZone = 'UTC' SET DateStyle = 'ISO, MDY' AS $$
 DECLARE
   v_hist_start date := p_t0 - p_history_days + 1;
   v_t0_eod timestamptz := (p_t0 + 1)::timestamptz;
@@ -403,7 +409,7 @@ BEGIN
   -- категория — детерминированный array-index по листовым категориям.
   INSERT INTO erp.products (product_id, sku, category_id, brand, list_price, is_active, launched_at, updated_at)
   SELECT g,
-         'SKU-' || lpad(g::text, 5, '0'),
+         'SKU-' || meta.format_number(g, 5),
          leaf.category_id,
          (ARRAY['Aresa','Belltra','Cortez','Dolce','Evita','Fargo','Grania','Hollis','Inara','Jordan',
                 'Krafto','Lumen','Mira','Nordia','Orbis','Prima','Quinta','Rolva','Sirena','Talco'])
@@ -510,23 +516,26 @@ BEGIN
 END $$;
 
 CREATE OR REPLACE FUNCTION meta.simulate_day(p_date date)
-RETURNS jsonb LANGUAGE plpgsql SET TimeZone = 'UTC' AS $$
+RETURNS jsonb LANGUAGE plpgsql SET TimeZone = 'UTC' SET DateStyle = 'ISO, MDY' AS $$
 DECLARE
   v_t0 date; v_next_day date; v_day_start timestamptz := p_date::timestamp;
   v_ts timestamptz := p_date::timestamp + interval '9 hour';
   v_cutoff timestamptz := (p_date+1)::timestamptz;
   v_daily integer; v_n integer; v_ord bigint; v_before bigint; v_fixed integer := 0;
+  v_promo_start date := p_date + 21;
+  v_mechanics text;
   v_stats jsonb := '{}'::jsonb;
 BEGIN
   PERFORM pg_advisory_xact_lock(87206310);
   PERFORM set_config('TimeZone', 'UTC', true);
-  SELECT v::date INTO v_t0 FROM meta.config WHERE k='t0';
+  -- Дата seed уже хранится в журнале как date. Старый текст мог зависеть от DateStyle.
+  SELECT min(sim_date), max(sim_date)+1 INTO v_t0, v_next_day FROM meta.simulated_days;
   IF v_t0 IS NULL THEN RAISE EXCEPTION 'сначала выполните meta.seed_history()'; END IF;
   IF EXISTS(SELECT 1 FROM meta.simulated_days WHERE sim_date=p_date) THEN
     RAISE EXCEPTION 'день % уже прожит; перезалив дня — операция DWH, не генератора (§2.5)',p_date;
   END IF;
-  SELECT max(sim_date)+1 INTO v_next_day FROM meta.simulated_days;
   IF p_date IS DISTINCT FROM v_next_day THEN RAISE EXCEPTION 'ожидался следующий день %, получен %',v_next_day,p_date; END IF;
+  UPDATE meta.config SET v=v_t0::text WHERE k='t0' AND v IS DISTINCT FROM v_t0::text;
   PERFORM setseed(meta.day_seed(p_date));
   SELECT COALESCE((SELECT v::integer FROM meta.config WHERE k='daily_orders'),350) INTO v_daily;
 
@@ -645,6 +654,23 @@ BEGIN
     'delivered', count(*) FILTER (WHERE delivered_at >= v_day_start),
     'cancelled', count(*) FILTER (WHERE cancelled_at >= v_day_start)
   ) INTO v_stats FROM erp.orders WHERE updated_at >= v_day_start;
+  -- После исчерпания плана seed поддерживаем горизонт новых стартов от 7 до 21 дня.
+  -- Суффиксы 001–060 заняты акциями seed, 101–466 соответствуют дню года.
+  IF NOT EXISTS (SELECT FROM crm.promotions WHERE starts_at > p_date + 7) THEN
+    v_mechanics := CASE WHEN random() < 0.6 THEN 'percent'
+                        WHEN random() < 0.5 THEN 'fixed' ELSE 'bundle' END;
+    INSERT INTO crm.promotions(promo_id, name, mechanics, discount_value,
+                               starts_at, ends_at, status, updated_at)
+    VALUES (
+      'PR-' || extract(year FROM v_promo_start)::int || '-' || (100 + extract(doy FROM v_promo_start)::int),
+      'Акция от ' || v_promo_start, v_mechanics,
+      CASE v_mechanics WHEN 'percent' THEN 5 + floor(random() * 25)
+                       WHEN 'fixed' THEN 5000 + floor(random() * 45000)
+                       ELSE 1 END,
+      v_promo_start, v_promo_start + 7 + floor(random() * 53)::int, 'planned', v_ts
+    );
+  END IF;
+
   INSERT INTO meta.simulated_days(sim_date,stats) VALUES(p_date,v_stats);
   RETURN v_stats;
 END $$;

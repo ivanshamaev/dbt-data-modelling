@@ -1,111 +1,217 @@
-"""Render docs/data-flow.svg with Graphviz and diagrams. Run from any directory."""
+"""Build the self-contained RetailCo flow diagram with Graphviz and diagrams."""
+from base64 import b64encode
 from html import escape
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from xml.etree import ElementTree as ET
 
 from diagrams import Diagram, Edge, Node
+from diagrams.onprem.analytics import Dbt
+from diagrams.onprem.database import Postgresql
 
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / "dbt/models"
-INK, BLUE, GREEN, ORANGE = "#163453", "#225ca2", "#09695f", "#a84622"
-ICE, NATIVE = "#e6f1ff", "#dcf5ed"
-W = 260
-X = [150 + i * 300 for i in range(5)]
+ASSETS = Path(__file__).parent / "diagram_assets"
+INK, MUTED, BLUE = "#202c37", "#506071", "#08689e"
+GREY, RULE, TEAL = "#84919e", "#dde3e8", "#148075"
+COPPER, GOLD, DBT = "#ba5514", "#986400", "#e6553b"
+
+# Each row represents a separate dbt branch, not a sequence of methodologies.
+# Folder, title, transformation, vertical centre in Graphviz points.
+BRANCHES = [
+    ("inmon", "Inmon", "Staging → 3НФ", 342),
+    ("kimball", "Kimball", "Staging → Звезда", 420),
+    ("vault", "Data Vault", "Hub · Link · Satellite", 508),
+    ("anchor", "Anchor", "6НФ → latest_anc_*", 596),
+    ("medallion", "Medallion", "Silver · slv_*", 674),
+]
 
 
-def card(key, x, y, h, title, *lines, w=W, bg="white", ink=INK, dark=False):
-    """All coordinates are Graphviz points measured from the top left."""
-    heading, body = ("white", "#edf6ff") if dark else (ink, INK)
-    rows = [f'<TR><TD><FONT COLOR="{heading}" POINT-SIZE="19"><B>{escape(title)}</B></FONT></TD></TR>']
+def models(folder):
+    return [path.stem for path in (MODELS / folder).rglob("*.sql")]
+
+
+def marts(branch):
+    names = models(branch + ("/gold" if branch == "medallion" else "/marts"))
+    if not names:
+        raise ValueError(f"No marts found for {branch}")
+    return sorted(names, key=lambda name: (name == "im_promo", name))
+
+
+def position(x, y, w, h):
+    """Use points from the top left. Graphviz expects dimensions in inches."""
+    return dict(pos=f"{x},{-y}!", width=str(w / 72), height=str(h / 72))
+
+
+def label(key, x, y, text, size=19, color=INK, bold=False, width=200):
+    family = "Liberation Sans Bold" if bold else "Liberation Sans"
+    return Node(text, nodeid=key, shape="plaintext", fontsize=str(size), fontname=family,
+                fontcolor=color, **position(x, y, width, size + 6))
+
+
+def picture(key, x, y, w, h, icon):
+    attrs = position(x, y, w, h)
+    if isinstance(icon, str):
+        return Node(nodeid=key, shape="none", image=str(ASSETS / f"{icon}.svg"), **attrs)
+    return icon(nodeid=key, **attrs)
+
+
+def box(key, x, y, w, h, color=GREY, *, title="", lines=(), ink=INK, solid=False):
+    rows = []
+    if title:
+        rows.append(f'<TR><TD><FONT POINT-SIZE="20" COLOR="{ink}"><B>{escape(title)}</B></FONT></TD></TR>')
     for line in lines:
-        rows.append(f'<TR><TD><FONT COLOR="{body}" POINT-SIZE="16">{escape(line)}</FONT></TD></TR>')
-    label = '<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="2" CELLPADDING="0">' + "".join(rows) + "</TABLE>>"
-    return Node(label, nodeid=key, pos=f"{x},{-y}!", width=str(w/72), height=str(h/72),
-                fillcolor=bg, color=bg if dark else ink)
+        rows.append(f'<TR><TD><FONT POINT-SIZE="17" COLOR="{ink}">{escape(line)}</FONT></TD></TR>')
+    table = '<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0">'
+    text = table + "".join(rows) + "</TABLE>>" if rows else ""
+    return Node(text, nodeid=key, color=color, style="rounded" if solid else "rounded,dotted",
+                **position(x, y, w, h))
 
 
-def link(a, b, *points, color="#446587", control=False):
-    """Route via explicit corners so direct Bronze dependencies bypass staging."""
-    start, end = points[-2:]
-    x, y = end
-    last = (x + 10*((start[0] > x)-(start[0] < x)), y + 10*((start[1] > y)-(start[1] < y)))
+def arrow(a, b, *points, color=MUTED, style="dotted"):
+    """Route a Graphviz spline through the specified corners of the lanes."""
+    start, (x, y) = points[-2:]
+    last = (x + 9 * ((start[0] > x) - (start[0] < x)),
+            y + 9 * ((start[1] > y) - (start[1] < y)))
     route = [*points[:-1], last]
     spline = [route[0]]
     for p, q in zip(route, route[1:]):
         spline.extend([p, q, q])
     pos = f"e,{x},{-y} " + " ".join(f"{u},{-v}" for u, v in spline)
-    a >> Edge(pos=pos, color=color, style="dashed" if control else "solid") >> b
+    a >> Edge(pos=pos, color=color, style=style) >> b
 
 
 def draw():
-    count = len(list(MODELS.rglob("*.sql")))
-    card("title", 750, 28, 52, f"RetailCo    /    От генерации до витрин     •     {count} моделей dbt     •     5 методологий",
-         w=1460, bg=INK, dark=True)
-    gen = card("generator", 178, 132, 106, "Генератор SQL", "meta.seed_history()", "meta.simulate_day()", w=316)
-    pg = card("postgres", 554, 132, 106, "PostgreSQL  ·  retailco", "ERP  ·  9 таблиц", "CRM  ·  2 таблицы", w=316)
-    sr = card("starrocks", 930, 132, 106, "StarRocks", "JDBC  ·  erp_pg", "Выполнение SQL", w=316, bg=INK, dark=True)
-    dbt = card("dbt", 1306, 132, 106, "dbt build", "dbt-starrocks", "Модели SQL и тесты", w=348, ink=ORANGE, bg="#fff0e7")
-    link(gen, pg, (336,132), (396,132))
-    link(pg, sr, (712,132), (772,132))
-    link(dbt, sr, (1132,132), (1088,132), color=ORANGE, control=True)
+    outputs = {name: marts(name) for name, *_ in BRANCHES}
+    for key, x, y, text in [("generation", 152, 28, "Генерация данных"),
+                            ("batch", 162, 220, "Пакетная обработка"),
+                            ("lake", 124, 852, "Озеро данных")]:
+        label(key, x, y, text, 24, BLUE, True, 235)
+    for y in (190, 820):
+        Node(nodeid=f"rule_{y}", color=RULE, penwidth="0", style="filled", fillcolor=RULE,
+             **position(722, y, 1410, 1.5))
 
-    bronze = card("bronze", 600, 270, 84, "Общий Bronze   /   iceberg.bronze   /   11 моделей raw_*",
-                  "Версии источников для четырёх контуров   ·   10 инкрементальных моделей и 1 таблица",
-                  w=1160, bg=BLUE, dark=True)
-    med = card("med_source", 1350, 270, 84, "Отдельное чтение", "Те же 11 таблиц", bg=BLUE, dark=True)
-    link(sr, bronze, (880,185), (880,228))
-    link(sr, med, (980,185), (980,206), (1350,206), (1350,228))
+    # PostgreSQL runs the generator. dbt sends SQL to StarRocks independently.
+    generator = picture("generator", 89, 101, 76, 80, "generator")
+    label("history", 265, 76, "meta.seed_history()", 19)
+    label("daily", 265, 120, "meta.simulate_day()", 19)
+    pg = picture("postgres", 476, 85, 85, 85, Postgresql)
+    label("retailco", 476, 146, "PostgreSQL · retailco", 20, INK, True, 250)
+    arrow(generator, pg, (134, 98), (424, 98))
 
-    # Each column groups models by the physical schema where they run.
-    columns = [
-        ("inmon", "Inmon", "inmon_stage", "11 моделей stg_in_*",
-         "inmon_core", "3НФ  ·  10 моделей int_*", "Сущности и их история", "inmon_marts"),
-        ("kimball", "Kimball", "kimball_stage", "11 staging + 2 истории",
-         "analytics  ·  Звезда", "dim_*  ·  fact_*", "agg_*  ·  obt_sales", "analytics"),
-        ("vault", "Data Vault", "vault_stage", "11 моделей staging",
-         "vault_core", "Hub  ·  Link  ·  Satellite", "PIT и Bridge", "vault_marts"),
-        ("anchor", "Anchor", "anchor_stage", "11 моделей staging",
-         "anchor_core", "Якоря, атрибуты и связи", "Knot  ·  latest_anc_*", "anchor_marts"),
-        ("medallion", "Medallion", "med_bronze", "11 моделей brz_*",
-         "med_silver", "11 моделей slv_*", "Сущности и версии", "med_gold"),
-    ]
-    for x, (name, title, stage, desc, core, line1, line2, mart) in zip(X, columns):
-        internal = name == "kimball"
-        color, fill = (GREEN, NATIVE) if internal else (BLUE, ICE)
-        s = card(name+"_stage", x, 405, 104, title, stage, desc, ink=BLUE, bg=ICE)
-        c = card(name+"_core", x, 558, 106, core, line1, line2, ink=color, bg=fill)
-        folder = MODELS / name / ("gold" if name == "medallion" else "marts")
-        views = sorted((f.stem for f in folder.glob("*.sql")), key=lambda v: (v == "im_promo", v))
-        m = card(name+"_marts", x, 729, 148, mart, *views, bg=color, dark=True)
-        link(med if name == "medallion" else bronze, s, (x,312), (x,353))
-        if name != "anchor":
-            link(s, c, (x,457), (x,505))
-        if name != "medallion":
-            bypass = [(x+140,312)]
-            if name == "anchor":
-                bypass = [(x+88,312), (x+88,332), (x+140,332)]
-            link(bronze, c, *bypass, (x+140,481), (x+65,481), (x+65,505))
-        link(c, m, (x,611), (x,655))
-        if name == "inmon":
-            link(s, m, (20,405), (0,405), (0,729), (20,729))
+    dbt = picture("dbt", 748, 94, 90, 90, Dbt)
+    label("build", 887, 81, "dbt build", 26, INK, True)
+    label("adapter", 887, 115, "dbt-starrocks", 20, MUTED)
+    counts = [(len(models(".")), "моделей dbt"), (len(outputs), "контуров"),
+              (sum(map(len, outputs.values())), "витрин")]
+    for i, (count, caption) in enumerate(counts):
+        x = 1082 + i * 136
+        label(f"count_{i}", x, 83, str(count), 36, BLUE, True, 125)
+        label(f"caption_{i}", x, 119, caption, 18, MUTED, width=125)
 
-    card("outputs", 750, 879, 84, "Витрины пяти контуров    /    15 сопоставимых представлений + im_promo в Data Vault",
-         "sales_daily  ·  продажи по дням и каналам      /      customer_ltv  ·  ценность клиента      /      promo_effect  ·  эффект акций",
-         w=1460, bg=INK, dark=True)
-    card("iceberg", 405, 995, 94, "Синий   /   Apache Iceberg", "Lakekeeper  ·  REST-каталог     /     RustFS  ·  файлы в S3",
-         "Все схемы моделей dbt, кроме analytics", w=770, bg=ICE, ink=BLUE)
-    card("native", 1155, 995, 94, "Зелёный   /   StarRocks", "default_catalog.analytics   ·   Kimball",
-         "13 KPI-запросов к звезде", w=650, bg=NATIVE, ink=GREEN)
-    card("legend", 750, 1090, 54, "Стрелки — поток данных     •     Пунктир — команды dbt     •     make reconcile — сверка контуров",
-         w=1460, bg="#f3f7fb", ink=INK)
+    # Two schemas in one database, read via one external JDBC catalog.
+    jdbc = box("erp_pg", 245, 516, 122, 544)
+    picture("jdbc_source", 245, 465, 66, 66, Postgresql)
+    label("jdbc", 245, 526, "JDBC", 25, INK, True, 120)
+    label("catalog", 245, 558, "erp_pg", 21, BLUE, width=120)
+    for schema, y, count in [("ERP", 353, "9 таблиц"), ("CRM", 580, "2 таблицы")]:
+        source = picture(schema, 92, y, 76, 86, "database")
+        label(schema + "_name", 92, y + 64, schema, 21, INK, True, 125)
+        label(schema + "_size", 92, y + 90, count, 18, MUTED, width=125)
+        arrow(pg, source, (476, 161), (476, 172), (16, 172), (16, y), (49, y))
+        arrow(source, jdbc, (135, y), (184, y))
+
+    warehouse = box("StarRocks", 764, 516, 832, 544, MUTED, solid=True)
+    label("dwh", 1060, 223, "Хранилище данных", 21, TEAL, True, 250)
+    arrow(dbt, warehouse, (748, 150), (748, 244), color=DBT, style="dashed")
+    label("bronze", 462, 275, "Bronze", 25, COPPER, True)
+    label("transform", 745, 275, "Ядро / Silver", 24, MUTED, True, 225)
+    label("marts", 1039, 275, "Витрины / Gold", 24, GOLD, True, 240)
+    for x in (595, 891):
+        picture(f"dbt_{x}", x, 275, 36, 36, Dbt)
+
+    common = box("bronze_shared", 461, 469, 178, 102, "#cf783d", title="bronze",
+                 lines=(f"{len(models('bronze'))} моделей raw_*", "4 контура"), ink=COPPER)
+    med = box("med_bronze", 461, 674, 178, 68, "#cf783d", title="med_bronze",
+              lines=(f"{len(models('medallion/bronze'))} моделей brz_*",), ink=COPPER)
+    arrow(jdbc, common, (306, 469), (372, 469))
+    arrow(jdbc, med, (306, 674), (372, 674))
+
+    for name, title, detail, y in BRANCHES:
+        core = box(name, 745, y, 222, 64, title=title, lines=(detail,))
+        views = outputs[name]
+        mart = box(name + "_marts", 1039, y, 242, 20 * len(views) + 8,
+                   "#d4a632", lines=views, ink="#775100")
+        if name == "medallion":
+            arrow(med, core, (550, y), (634, y))
+        else:
+            arrow(common, core, (550, 469), (592, 469), (592, y), (634, y))
+        arrow(core, mart, (856, y), (918, y))
+    picture("engine", 580, 749, 253, 56, "starrocks")
+    label("native", 919, 737, "default_catalog.analytics", 19, TEAL, True, 302)
+    label("native_models", 919, 761, "Звезда и витрины Kimball", 18, MUTED, width=302)
+
+    analytics = box("analytics", 1323, 516, 206, 544)
+    arrow(warehouse, analytics, (1180, 516), (1220, 516))
+    label("use", 1323, 277, "Аналитика", 23, INK, True)
+    picture("chart", 1323, 348, 85, 77, "sales")
+    for i, text in enumerate(("Продажи по дням", "LTV клиентов", "Эффект акций")):
+        label(f"metric_{i}", 1323, 413 + i * 27, text, 19)
+    picture("compare", 1323, 543, 84, 76, "reconcile")
+    label("reconcile", 1323, 611, "make reconcile", 20, TEAL, True)
+    label("compare_cores", 1323, 639, "Сверка контуров", 18)
+    label("kpi", 1323, 701, "make kpi", 20, TEAL, True)
+    label("kimball_kpi", 1323, 729, "13 KPI по звезде", 18)
+    label("kimball_star", 1323, 752, "Kimball", 18)
+
+    lake = box("iceberg", 764, 921, 832, 134)
+    arrow(warehouse, lake, (696, 788), (696, 854), color=TEAL, style="dashed")
+    arrow(lake, warehouse, (832, 854), (832, 788), color=TEAL, style="dashed")
+    label("write", 647, 833, "Запись", 17, TEAL, width=90)
+    label("read", 882, 833, "Чтение", 17, TEAL, width=90)
+    picture("iceberg_format", 480, 902, 197, 55, "iceberg")
+    picture("lakekeeper", 690, 902, 70, 70, "lakekeeper")
+    label("rest", 798, 904, "Lakekeeper", 25, INK, True, 150)
+    picture("rustfs", 1040, 902, 179, 40, "rustfs")
+    for x, caption in [(480, "Таблицы Iceberg"), (764, "REST-каталог"), (1040, "Файлы в S3")]:
+        label(f"storage_{x}", x, 955, caption, 19, MUTED)
+
+
+def embed_images(path):
+    """Graphviz links to local image files. Embed them for Markdown renderers."""
+    svg = "http://www.w3.org/2000/svg"
+    xlink = "http://www.w3.org/1999/xlink"
+    ET.register_namespace("", svg)
+    ET.register_namespace("xlink", xlink)
+    tree = ET.parse(path)
+    root = tree.getroot()
+    root.set("role", "img")
+    title = ET.Element(f"{{{svg}}}title")
+    root.insert(0, title)
+    title.text = "RetailCo · От генерации данных PostgreSQL до витрин dbt"
+    for image in root.iter(f"{{{svg}}}image"):
+        href = f"{{{xlink}}}href"
+        file = Path(image.get(href))
+        mime = "svg+xml" if file.suffix == ".svg" else "png"
+        data = b64encode(file.read_bytes()).decode("ascii")
+        image.set(href, f"data:image/{mime};base64,{data}")
+    for text in root.iter(f"{{{svg}}}text"):
+        if "Bold" in text.get("font-family", ""):
+            text.set("font-weight", "bold")
+        text.set("font-family", "Liberation Sans, Arial, sans-serif")
+    for path in root.iter(f"{{{svg}}}path"):
+        if path.get("stroke-dasharray") == "1,5":
+            path.set("stroke-linecap", "round")
+    tree.write(ROOT / "docs/data-flow.svg", encoding="utf-8", xml_declaration=True)
 
 
 if __name__ == "__main__":
     with TemporaryDirectory() as tmp:
         base = Path(tmp) / "data-flow"
         with Diagram(filename=str(base), outformat="svg", show=False,
-                     graph_attr={"layout":"nop2", "splines":"true", "pad":"0.26", "bgcolor":"#f3f7fb"},
-                     node_attr={"style":"rounded,filled", "labelloc":"c", "fontname":"DejaVu Sans", "penwidth":"1.4"},
-                     edge_attr={"penwidth":"2.4", "arrowsize":"0.95"}):
+                     graph_attr={"layout": "nop2", "splines": "true", "pad": "0.20", "bgcolor": "white"},
+                     node_attr={"style": "solid", "margin": "0", "labelloc": "c",
+                                "fontname": "Liberation Sans", "penwidth": "1.65"},
+                     edge_attr={"penwidth": "1.9", "arrowsize": "0.80"}):
             draw()
-        (ROOT / "docs/data-flow.svg").write_bytes(base.with_suffix(".svg").read_bytes())
+        embed_images(base.with_suffix(".svg"))

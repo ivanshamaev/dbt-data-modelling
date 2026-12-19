@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="90" viewBox="0 0 80 90">
+  <defs>
+    <linearGradient id="side">
+      <stop stop-color="#89929c"/>
+      <stop offset=".14" stop-color="#cbd1d6"/>
+      <stop offset=".36" stop-color="#f6f8f8"/>
+      <stop offset=".7" stop-color="#c7cdd3"/>
+      <stop offset="1" stop-color="#8b949f"/>
+    </linearGradient>
+    <linearGradient id="top" x2=".3" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#c5cdd5"/>
+    </linearGradient>
+    <g id="disk" stroke="#727f8b" stroke-width="1">
+      <path d="M5 14v19a35 12 0 0 0 70 0V14" fill="url(#side)"/>
+      <ellipse cx="40" cy="14" rx="35" ry="12" fill="url(#top)"/>
+      <path d="M6 15a34 12 0 0 0 68 0" fill="none" stroke="white" opacity=".85"/>
+    </g>
+  </defs>
+  <ellipse cx="40" cy="78" rx="37" ry="11" fill="#dfe4e8"/>
+  <g xmlns:xlink="http://www.w3.org/1999/xlink">
+    <use xlink:href="#disk" y="40"/>
+    <use xlink:href="#disk" y="20"/>
+    <use xlink:href="#disk"/>
+  </g>
+</svg>
