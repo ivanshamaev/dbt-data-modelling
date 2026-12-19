@@ -12,6 +12,42 @@ dbt-модели RetailCo (пять контуров методологий) и 
 [Соответствие старых и новых имён и переход](docs/anchor-naming.md),
 [история изменений](CHANGELOG.md).
 
+## Поток данных от генератора до витрин
+
+![Поток данных RetailCo от генератора PostgreSQL через StarRocks и dbt до витрин пяти контуров](docs/data-flow.svg)
+
+[Открыть SVG в полном размере](docs/data-flow.svg) · [Код диаграммы](scripts/data_flow.py) · [Источники dbt](dbt/models/sources.yml)
+
+Генератор создаёт историю в PostgreSQL и затем добавляет по одному дню.
+При `dbt build` адаптер `dbt-starrocks` передаёт SQL в StarRocks. Движок читает
+ERP и CRM через JDBC-каталог `erp_pg` и выполняет модели в порядке зависимостей
+`source()` и `ref()`.
+
+Четыре контура используют общий Bronze. Боковые стрелки показывают прямые
+зависимости в обход промежуточного слоя. Например, ядро Anchor читает общий
+Bronze напрямую. У Medallion свой Bronze с отдельным чтением тех же источников.
+
+Каждый контур публикует три сопоставимые витрины продаж, LTV и эффекта акций.
+В Data Vault есть ещё `im_promo` для сравнения заказов с акцией и без неё.
+Команда `make reconcile` сверяет результаты контуров, а `make kpi` запускает
+13 аналитических запросов к звезде Kimball.
+
+<details>
+<summary>Как обновить диаграмму</summary>
+
+Установите Graphviz через `sudo apt-get install graphviz` в Ubuntu или
+`brew install graphviz` в macOS. В Python-окружении из корня проекта выполните
+
+```bash
+python -m pip install diagrams==0.25.1
+python scripts/data_flow.py
+```
+
+Скрипт обновляет `docs/data-flow.svg`. Число моделей и имена витрин он получает
+из `dbt/models`. При изменении связей между слоями обновите их в скрипте.
+
+</details>
+
 ## Источники PostgreSQL
 
 ![Связи девяти таблиц ERP и двух таблиц CRM](docs/source-schema.svg)
@@ -33,7 +69,7 @@ dbt/                 dbt-проект retailco: bronze + 5 контуров
   models/inmon/      Inmon: staging → 3NF (int_*) → dm_*
   models/kimball/    Kimball: staging → звезда (dim/fact/agg/obt) → km_*
   models/vault/      Data Vault: staging → HUB/LINK/SAT → PIT → im_*
-  models/anchor/     Anchor: staging → ядро → views/marts
+  models/anchor/     Anchor: Bronze → ядро → views/marts, отдельный staging
   models/medallion/  Medallion: bronze → silver → gold
   macros/            кастомные макросы (multicatalog, materializations, hash)
   tests/             singular-тесты контуров (bronze/звезда/vault)

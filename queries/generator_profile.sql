@@ -65,3 +65,18 @@ FROM (SELECT order_id,count(*) AS n FROM erp.payments GROUP BY order_id) p;
 SELECT count(*) AS participations, count(*) FILTER (WHERE o.order_id IS NULL) AS unmatched,
        min(sync_ts-attached_at) AS min_lag, max(sync_ts-attached_at) AS max_lag
 FROM crm.promo_participation LEFT JOIN erp.orders o USING (order_no);
+
+-- Признак split не должен автоматически означать участие в акции.
+SELECT count(*) AS gift_payments, count(pr.order_id) AS with_promo,
+       count(*) FILTER (WHERE pr.order_id IS NULL) AS without_promo,
+       count(*) FILTER (WHERE p.amount=0) AS zero_gifts
+FROM erp.payments p LEFT JOIN meta.order_promotions pr USING(order_id)
+WHERE p.method='gift';
+DO $$
+BEGIN
+    IF (SELECT count(DISTINCT (pr.order_id IS NULL))
+        FROM erp.payments p LEFT JOIN meta.order_promotions pr USING(order_id)
+        WHERE p.method='gift') <> 2 THEN
+        RAISE EXCEPTION 'Нужны split-платежи с акцией и без неё';
+    END IF;
+END $$;

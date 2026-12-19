@@ -1,0 +1,153 @@
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+NOTICE:  function meta.seed_history(date) does not exist, skipping
+DROP FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+NOTICE:  [seed] stores… 2026-12-19 19:39:28.001977+00
+NOTICE:  [seed] categories… 2026-12-19 19:39:28.002752+00
+NOTICE:  [seed] products… 2026-12-19 19:39:28.059747+00
+NOTICE:  [seed] customers… 2026-12-19 19:39:28.08964+00
+NOTICE:  [seed] assortment… 2026-12-19 19:39:28.099676+00
+NOTICE:  [seed] promotions… 2026-12-19 19:39:28.132397+00
+NOTICE:  [seed] заказы: 2026-07-04
+NOTICE:  [seed] остатки: 2026-07-04
+ seed_history
+--------------
+
+(1 row)
+
+ count
+-------
+    75
+(1 row)
+
+SET
+CREATE VIEW
+             rule             | violations
+------------------------------+------------
+ order_customer_time          |          0
+ order_store_time             |          0
+ order_store_channel          |          0
+ line_product_time            |          0
+ line_assortment              |          0
+ order_total_and_lines        |          0
+ line_amount_rule             |          0
+ payment_net_balance          |          0
+ unpaid_has_payment           |          0
+ payment_refund_bounds        |          0
+ payment_status_amount        |          0
+ return_after_delivery        |          0
+ return_qty_and_money         |          0
+ returned_order_complete      |          0
+ shop_checkout                |          0
+ pending_return_schedule      |          0
+ order_lifecycle              |          0
+ no_future_order_events       |          0
+ no_future_payment_events     |          0
+ no_future_return_events      |          0
+ promotion_status_dates       |          0
+ crm_delivery_time            |          0
+ crm_only_intentional_orphans |          0
+ crm_order_promotion_time     |          0
+ crm_duplicate_participation  |          0
+ inventory_reserved           |          0
+ inventory_store_product_time |          0
+ inventory_balance_equation   |          0
+ inventory_day_continuity     |          0
+ inventory_matches_movements  |          0
+(30 rows)
+
+DO
+SET
+NOTICE:  PASS: 30 бизнес-контрактов генератора
+SELECT 8
+        rule        | violations
+--------------------+------------
+ stock_events       |          0
+ stock_coverage     |          0
+ closing_balance    |          0
+ status_and_dates   |          0
+ split_amounts      |          0
+ payment_channel    |          0
+ promotion_delivery |          0
+ line_watermarks    |          0
+(8 rows)
+
+NOTICE:  PASS: 8 межтабличных сверок
+DO
+SET
+ schema_name |     table_name      |                                relation
+-------------+---------------------+-------------------------------------------------------------------------
+ crm         | promo_participation | FOREIGN KEY (promo_id) REFERENCES crm.promotions(promo_id)
+ crm         | promo_participation | PRIMARY KEY (id)
+ crm         | promotions          | PRIMARY KEY (promo_id)
+ erp         | categories          | FOREIGN KEY (parent_category_id) REFERENCES erp.categories(category_id)
+ erp         | categories          | PRIMARY KEY (category_id)
+ erp         | customers           | PRIMARY KEY (customer_id)
+ erp         | inventory           | FOREIGN KEY (product_id) REFERENCES erp.products(product_id)
+ erp         | inventory           | FOREIGN KEY (store_id) REFERENCES erp.stores(store_id)
+ erp         | inventory           | PRIMARY KEY (snap_date, store_id, product_id)
+ erp         | order_lines         | FOREIGN KEY (order_id) REFERENCES erp.orders(order_id)
+ erp         | order_lines         | FOREIGN KEY (product_id) REFERENCES erp.products(product_id)
+ erp         | order_lines         | PRIMARY KEY (order_line_id)
+ erp         | orders              | FOREIGN KEY (customer_id) REFERENCES erp.customers(customer_id)
+ erp         | orders              | FOREIGN KEY (store_id) REFERENCES erp.stores(store_id)
+ erp         | orders              | PRIMARY KEY (order_id)
+ erp         | orders              | UNIQUE (order_no)
+ erp         | payments            | FOREIGN KEY (order_id) REFERENCES erp.orders(order_id)
+ erp         | payments            | PRIMARY KEY (payment_id)
+ erp         | products            | FOREIGN KEY (category_id) REFERENCES erp.categories(category_id)
+ erp         | products            | PRIMARY KEY (product_id)
+ erp         | products            | UNIQUE (sku)
+ erp         | returns             | FOREIGN KEY (order_line_id) REFERENCES erp.order_lines(order_line_id)
+ erp         | returns             | PRIMARY KEY (return_id)
+ erp         | stores              | PRIMARY KEY (store_id)
+(24 rows)
+
+ table_schema |     table_name      | rows
+--------------+---------------------+-------
+ crm          | promo_participation | 1077
+ crm          | promotions          | 60
+ erp          | categories          | 325
+ erp          | customers           | 600
+ erp          | inventory           | 42118
+ erp          | order_lines         | 21799
+ erp          | orders              | 7585
+ erp          | payments            | 7846
+ erp          | products            | 50
+ erp          | returns             | 746
+ erp          | stores              | 16
+(11 rows)
+
+ channel | orders | avg_rub | median_rub | cancelled | paid | paid_later | delivered
+---------+--------+---------+------------+-----------+------+------------+-----------
+ app     |   1597 |   39190 |      30650 |        36 | 1546 |       1284 |      1494
+ shop    |   4137 |   39538 |      31100 |       130 | 4007 |          0 |      4007
+ web     |   1851 |   38238 |      29421 |        45 | 1787 |       1482 |      1729
+(3 rows)
+
+ paid_orders | split | split_pct
+-------------+-------+-----------
+        7340 |   506 |      6.89
+(1 row)
+
+ participations | unmatched |        min_lag        |        max_lag
+----------------+-----------+-----------------------+-----------------------
+           1077 |        10 | 1 day 00:00:30.401051 | 2 days 23:57:02.80932
+(1 row)
+
+ gift_payments | with_promo | without_promo | zero_gifts
+---------------+------------+---------------+------------
+           506 |         72 |           434 |          0
+(1 row)
+
+DO

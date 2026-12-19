@@ -1,0 +1,195 @@
+ orders | paid | negative_lags | wrong_paid_time
+--------+------+---------------+-----------------
+    420 |  264 |             0 |               0
+(1 row)
+NOTICE:  PASS: скидки, междневная оплата, частичный/полный возврат, округление, split, ретро-скидка, движения остатков
+             rule             | violations
+ order_customer_time          |          0
+ order_store_time             |          0
+ order_store_channel          |          0
+ line_product_time            |          0
+ line_assortment              |          0
+ order_total_and_lines        |          0
+ line_amount_rule             |          0
+ payment_net_balance          |          0
+ unpaid_has_payment           |          0
+ payment_refund_bounds        |          0
+ payment_status_amount        |          0
+ return_after_delivery        |          0
+ return_qty_and_money         |          0
+ returned_order_complete      |          0
+ shop_checkout                |          0
+ pending_return_schedule      |          0
+ order_lifecycle              |          0
+ no_future_order_events       |          0
+ no_future_payment_events     |          0
+ no_future_return_events      |          0
+ promotion_status_dates       |          0
+ crm_delivery_time            |          0
+ crm_only_intentional_orphans |          0
+ crm_order_promotion_time     |          0
+ crm_duplicate_participation  |          0
+ inventory_reserved           |          0
+ inventory_store_product_time |          0
+ inventory_balance_equation   |          0
+ inventory_day_continuity     |          0
+ inventory_matches_movements  |          0
+(30 rows)
+NOTICE:  PASS: 30 бизнес-контрактов генератора
+        rule        | violations
+ stock_events       |          0
+ stock_coverage     |          0
+ closing_balance    |          0
+ status_and_dates   |          0
+ split_amounts      |          0
+ payment_channel    |          0
+ promotion_delivery |          0
+ line_watermarks    |          0
+(8 rows)
+NOTICE:  PASS: 8 межтабличных сверок
+             rule             | violations
+ order_customer_time          |          0
+ order_store_time             |          0
+ order_store_channel          |          0
+ line_product_time            |          0
+ line_assortment              |          0
+ order_total_and_lines        |          0
+ line_amount_rule             |          0
+ payment_net_balance          |          0
+ unpaid_has_payment           |          0
+ payment_refund_bounds        |          0
+ payment_status_amount        |          0
+ return_after_delivery        |          0
+ return_qty_and_money         |          0
+ returned_order_complete      |          0
+ shop_checkout                |          0
+ pending_return_schedule      |          0
+ order_lifecycle              |          0
+ no_future_order_events       |          0
+ no_future_payment_events     |          0
+ no_future_return_events      |          0
+ promotion_status_dates       |          0
+ crm_delivery_time            |          0
+ crm_only_intentional_orphans |          0
+ crm_order_promotion_time     |          0
+ crm_duplicate_participation  |          0
+ inventory_reserved           |          0
+ inventory_store_product_time |          0
+ inventory_balance_equation   |          0
+ inventory_day_continuity     |          0
+ inventory_matches_movements  |          0
+(30 rows)
+NOTICE:  PASS: 30 бизнес-контрактов генератора
+        rule        | violations
+ stock_events       |          0
+ stock_coverage     |          0
+ closing_balance    |          0
+ status_and_dates   |          0
+ split_amounts      |          0
+ payment_channel    |          0
+ promotion_delivery |          0
+ line_watermarks    |          0
+(8 rows)
+NOTICE:  PASS: 8 межтабличных сверок
+NOTICE:  Повтор дня отклонён: день 2026-11-01 уже прожит; перезалив дня — операция DWH, не генератора (§2.5)
+NOTICE:  Пропуск дня отклонён: ожидался следующий день 2026-11-02, получен 2026-11-03
+NOTICE:  PASS: открытие/закрытие, разнообразие корзин, split, частичные выплаты и намеренные сироты CRM
+NOTICE:  PASS: воспроизводимость seed и независимость от TZ
+NOTICE:  PASS: 90 дней с четырьмя клиентами и четырьмя SKU
+             rule             | violations
+ order_customer_time          |          0
+ order_store_time             |          0
+ order_store_channel          |          0
+ line_product_time            |          0
+ line_assortment              |          0
+ order_total_and_lines        |          0
+ line_amount_rule             |          0
+ payment_net_balance          |          0
+ unpaid_has_payment           |          0
+ payment_refund_bounds        |          0
+ payment_status_amount        |          0
+ return_after_delivery        |          0
+ return_qty_and_money         |          0
+ returned_order_complete      |          0
+ shop_checkout                |          0
+ pending_return_schedule      |          0
+ order_lifecycle              |          0
+ no_future_order_events       |          0
+ no_future_payment_events     |          0
+ no_future_return_events      |          0
+ promotion_status_dates       |          0
+ crm_delivery_time            |          0
+ crm_only_intentional_orphans |          0
+ crm_order_promotion_time     |          0
+ crm_duplicate_participation  |          0
+ inventory_reserved           |          0
+ inventory_store_product_time |          0
+ inventory_balance_equation   |          0
+ inventory_day_continuity     |          0
+ inventory_matches_movements  |          0
+(30 rows)
+NOTICE:  PASS: 30 бизнес-контрактов генератора
+        rule        | violations
+ stock_events       |          0
+ stock_coverage     |          0
+ closing_balance    |          0
+ status_and_dates   |          0
+ split_amounts      |          0
+ payment_channel    |          0
+ promotion_delivery |          0
+ line_watermarks    |          0
+(8 rows)
+NOTICE:  PASS: 8 межтабличных сверок
+NOTICE:  PASS: откат seed сохраняет последовательности ERP и CRM
+NOTICE:  PASS: отмена до, в момент и после публикации CRM
+NOTICE:  PASS: 47 закрытий дня, 12 показателей журнала, заказы, платежи, возвраты, остатки и CRM
+ orders | wrong_charge | wrong_discount | wrong_refund
+--------+--------------+----------------+--------------
+   5593 |            0 |              0 |            0
+(1 row)
+NOTICE:  PASS: исходное списание, стоимость после скидок и возмещение
+             rule             | violations
+ order_customer_time          |          0
+ order_store_time             |          0
+ order_store_channel          |          0
+ line_product_time            |          0
+ line_assortment              |          0
+ order_total_and_lines        |          0
+ line_amount_rule             |          0
+ payment_net_balance          |          0
+ unpaid_has_payment           |          0
+ payment_refund_bounds        |          0
+ payment_status_amount        |          0
+ return_after_delivery        |          0
+ return_qty_and_money         |          0
+ returned_order_complete      |          0
+ shop_checkout                |          0
+ pending_return_schedule      |          0
+ order_lifecycle              |          0
+ no_future_order_events       |          0
+ no_future_payment_events     |          0
+ no_future_return_events      |          0
+ promotion_status_dates       |          0
+ crm_delivery_time            |          0
+ crm_only_intentional_orphans |          0
+ crm_order_promotion_time     |          0
+ crm_duplicate_participation  |          0
+ inventory_reserved           |          0
+ inventory_store_product_time |          0
+ inventory_balance_equation   |          0
+ inventory_day_continuity     |          0
+ inventory_matches_movements  |          0
+(30 rows)
+NOTICE:  PASS: 30 бизнес-контрактов генератора
+        rule        | violations
+ stock_events       |          0
+ stock_coverage     |          0
+ closing_balance    |          0
+ status_and_dates   |          0
+ split_amounts      |          0
+ payment_channel    |          0
+ promotion_delivery |          0
+ line_watermarks    |          0
+(8 rows)
+NOTICE:  PASS: 8 межтабличных сверок
+PASS: проверки генератора в изолированной базе.

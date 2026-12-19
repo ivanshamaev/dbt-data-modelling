@@ -29,12 +29,20 @@ load_sources
 # Тот же seed, что у полного набора: уменьшены только число клиентов/SKU/заказов.
 "${psql[@]}" -c "SET timezone='Asia/Vladivostok'; SELECT meta.seed_history(date '2026-09-01',1155,160,40,8)"
 "${psql[@]}" < tests/generator_business_contracts.sql
+"${psql[@]}" < tests/generator_consistency.sql
 "${psql[@]}" -c "SELECT d::date,meta.simulate_day(d::date) FROM generate_series(date '2026-09-02',date '2026-11-01',interval '1 day') g(d)"
 "${psql[@]}" < tests/generator_business_contracts.sql
+"${psql[@]}" < tests/generator_consistency.sql
 "${psql[@]}" < tests/source_contracts_gate.sql
 "${psql[@]}" < tests/generator_guards.sql
 "${psql[@]}" < tests/generator_live_cases.sql
 # Повторяем короткий seed с другой TZ: бизнес-данные должны совпасть побайтно.
 "${psql[@]}" -c "SELECT meta.seed_history(date '2026-09-01',14,40,12,8)"
 "${psql[@]}" < tests/generator_reproducibility.sql
+"${psql[@]}" < tests/generator_minimum.sql
+"${psql[@]}" < tests/generator_business_contracts.sql
+"${psql[@]}" < tests/generator_consistency.sql
+"${psql[@]}" < tests/generator_accounting.sql
+"${psql[@]}" < tests/generator_business_contracts.sql
+"${psql[@]}" < tests/generator_consistency.sql
 printf 'PASS: проверки генератора в изолированной базе.\n'

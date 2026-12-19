@@ -103,7 +103,7 @@ BEGIN
   ), cancelled AS MATERIALIZED (
     SELECT p.i, p.cu, p.st, p.channel, p.created, p.paid, CASE
       WHEN channel = 'shop' THEN CASE WHEN paid IS NULL THEN created END
-      WHEN cancel < 0.03 THEN created + (1 + random()*20)*interval '1 hour'
+      WHEN cancel < 0.03 THEN greatest(created + (1 + random()*20)*interval '1 hour', p_seen_at)
       WHEN cancel_paid < 0.005 THEN paid + interval '1 hour' END AS cancelled
     FROM paid p
   ), shipped AS MATERIALIZED (
@@ -164,7 +164,8 @@ BEGIN
       SELECT p.promo_id, p.mechanics, p.discount_value FROM crm.promotions p
       WHERE o.order_ts::date BETWEEN p.starts_at AND p.ends_at
       ORDER BY md5(p.promo_id || o.order_id::text) LIMIT 1
-    ) pr WHERE o.order_id BETWEEN first_id AND last_id AND o.order_id % 100 < 15
+    ) pr WHERE o.order_id BETWEEN first_id AND last_id -- Независимый от split-платежа выбор, около 15% заказов.
+      AND (hashtext('promo:' || o.order_no)::bigint + 2147483648) % 100 < 15
   )
   INSERT INTO meta.order_promotions(order_id, promo_id, mechanics, discount_value, attached_at, sync_due)
   SELECT order_id, promo_id, mechanics, discount_value, order_ts,
@@ -177,7 +178,8 @@ CREATE OR REPLACE FUNCTION meta.sync_payments()
 RETURNS void LANGUAGE plpgsql SET TimeZone = 'UTC' AS $$
 BEGIN
   WITH eligible AS MATERIALIZED (
-    SELECT o.order_id, o.paid_at, o.total_amount, o.channel, random() AS method_r
+    SELECT o.order_id, o.paid_at, o.total_amount, o.channel, random() AS method_r,
+      (o.total_amount >= 2 AND o.order_id % 100 < 7) AS split
     FROM erp.orders o WHERE o.paid_at IS NOT NULL
       AND NOT EXISTS (SELECT 1 FROM erp.payments p WHERE p.order_id = o.order_id)
   )
@@ -185,9 +187,9 @@ BEGIN
   SELECT nextval('meta.seq_payment'), e.order_id, e.paid_at,
     CASE WHEN g.i = 2 THEN 'gift' WHEN e.channel <> 'shop' THEN 'online'
       WHEN e.method_r < 0.7 THEN 'card' ELSE 'cash' END,
-    CASE WHEN e.order_id % 100 >= 7 THEN e.total_amount WHEN g.i = 1 THEN round(e.total_amount*0.6)::bigint
+    CASE WHEN NOT e.split THEN e.total_amount WHEN g.i = 1 THEN round(e.total_amount*0.6)::bigint
       ELSE e.total_amount - round(e.total_amount*0.6)::bigint END, 'captured', e.paid_at
-  FROM eligible e CROSS JOIN LATERAL generate_series(1, CASE WHEN e.order_id % 100 < 7 THEN 2 ELSE 1 END) g(i)
+  FROM eligible e CROSS JOIN LATERAL generate_series(1, CASE WHEN e.split THEN 2 ELSE 1 END) g(i)
   ORDER BY e.order_id, g.i;
 
   WITH returns AS (
@@ -235,14 +237,15 @@ BEGIN
     INSERT INTO crm.promo_participation(id, promo_id, order_no, attached_at, sync_ts)
     SELECT nextval('meta.seq_participation'), p.promo_id, o.order_no, p.attached_at, p.sync_due
     FROM meta.order_promotions p JOIN erp.orders o USING (order_id)
-    WHERE p.sync_due < p_cutoff AND o.status <> 'cancelled'
+    WHERE p.sync_due < p_cutoff AND (o.cancelled_at IS NULL OR p.sync_due < o.cancelled_at)
       AND NOT EXISTS (SELECT 1 FROM crm.promo_participation c WHERE c.order_no = o.order_no AND c.promo_id = p.promo_id)
     ORDER BY p.sync_due, p.order_id RETURNING id, promo_id, attached_at, sync_ts
+  ), orphans AS (
+    INSERT INTO crm.promo_participation(id, promo_id, order_no, attached_at, sync_ts)
+    SELECT nextval('meta.seq_participation'), promo_id, 'ORD-X' || id::text, attached_at, sync_ts
+    FROM delivered WHERE id % 100 = 0 RETURNING id
   )
-  INSERT INTO crm.promo_participation(id, promo_id, order_no, attached_at, sync_ts)
-  SELECT nextval('meta.seq_participation'), promo_id, 'ORD-X' || id::text, attached_at, sync_ts
-  FROM delivered WHERE id % 100 = 0;
-  GET DIAGNOSTICS n = ROW_COUNT;
+  SELECT (SELECT count(*) FROM delivered) + (SELECT count(*) FROM orphans) INTO n;
   RETURN n;
 END $$;
 
@@ -341,7 +344,8 @@ DECLARE
 BEGIN
   PERFORM pg_advisory_xact_lock(87206310);
   PERFORM set_config('TimeZone', 'UTC', true);
-  IF p_history_days NOT BETWEEN 7 AND 1155 OR p_customers < 4 OR p_products < 4 OR p_daily_orders < 1 THEN
+  IF num_nulls(p_t0,p_history_days,p_customers,p_products,p_daily_orders)>0
+     OR p_history_days NOT BETWEEN 7 AND 1155 OR p_customers < 4 OR p_products < 4 OR p_daily_orders < 1 THEN
     RAISE EXCEPTION 'Ожидаются 7..1155 дней, не менее 4 клиентов/товаров и положительный дневной объём';
   END IF;
   PERFORM setseed(0.42);
@@ -511,7 +515,7 @@ DECLARE
   v_t0 date; v_next_day date; v_day_start timestamptz := p_date::timestamp;
   v_ts timestamptz := p_date::timestamp + interval '9 hour';
   v_cutoff timestamptz := (p_date+1)::timestamptz;
-  v_daily integer; v_n integer; v_ord bigint; v_fixed integer := 0;
+  v_daily integer; v_n integer; v_ord bigint; v_before bigint; v_fixed integer := 0;
   v_stats jsonb := '{}'::jsonb;
 BEGIN
   PERFORM pg_advisory_xact_lock(87206310);
@@ -550,16 +554,12 @@ BEGIN
 
   UPDATE erp.orders SET status='delivered',delivered_at=v_day_start+(10+random()*8)*interval '1 hour'
   WHERE status='shipped' AND shipped_at<v_day_start-interval '20 hour' AND random()<0.8;
-  GET DIAGNOSTICS v_n=ROW_COUNT; v_stats:=v_stats||jsonb_build_object('delivered',v_n);
   UPDATE erp.orders SET status='shipped',shipped_at=v_day_start+(9+random()*6)*interval '1 hour'
   WHERE status='paid' AND paid_at<v_day_start-interval '10 hour' AND random()<0.85;
-  GET DIAGNOSTICS v_n=ROW_COUNT; v_stats:=v_stats||jsonb_build_object('shipped',v_n);
   UPDATE erp.orders SET status='paid',paid_at=v_day_start+(9+random()*9)*interval '1 hour'
   WHERE status='created' AND order_ts<v_day_start-interval '6 hour' AND random()<0.9;
-  GET DIAGNOSTICS v_n=ROW_COUNT; v_stats:=v_stats||jsonb_build_object('paid',v_n);
   UPDATE erp.orders SET status='cancelled',cancelled_at=v_day_start+(9+random()*9)*interval '1 hour'
   WHERE status='created' AND order_ts<v_day_start-interval '6 hour' AND random()<0.05;
-  GET DIAGNOSTICS v_n=ROW_COUNT; v_stats:=v_stats||jsonb_build_object('cancelled',v_n);
 
   -- =============================== 4. Смены сегмента/города (~30/день, №1)
   UPDATE erp.customers SET
@@ -580,12 +580,15 @@ BEGIN
         (4,'Новосибирск','Сибирь'),(5,'Казань','Поволжье'),(6,'Нижний Новгород','Поволжье'),
         (7,'Ростов-на-Дону','Юг'),(8,'Краснодар','Юг'),(9,'Самара','Поволжье'),(10,'Воронеж','Центр'),
         (11,'Пермь','Урал'),(12,'Волгоград','Юг')) pr(i, c, r) ON pr.i = s.idx
-  WHERE cu.customer_id = s.customer_id;
+  WHERE cu.customer_id = s.customer_id AND (cu.city,cu.region) IS DISTINCT FROM (pr.c,pr.r);
   GET DIAGNOSTICS v_n = ROW_COUNT;
   v_stats := v_stats || jsonb_build_object('city_moves', v_n);
 
   -- редкий soft delete (~1 клиент в 12 дней, паттерн №4)
-  IF random() < 1.0/12 THEN
+  -- Оставляем доступного покупателя и на минимальном наборе.
+  IF random() < 1.0/12 AND EXISTS (
+    SELECT 1 FROM erp.customers WHERE deleted_at IS NULL OFFSET 1
+  ) THEN
     UPDATE erp.customers SET deleted_at = v_ts, updated_at = v_ts
     WHERE customer_id = (SELECT customer_id FROM erp.customers
                          WHERE deleted_at IS NULL ORDER BY random() LIMIT 1);
@@ -615,13 +618,15 @@ BEGIN
   v_n:=meta.process_returns(v_day_start,v_cutoff);
   v_stats:=v_stats||jsonb_build_object('returns_new',v_n);
 
-  FOR v_ord IN SELECT order_id FROM erp.orders
+  FOR v_ord,v_before IN SELECT order_id,total_amount FROM erp.orders
     WHERE status IN('paid','shipped') AND order_ts>p_date-30 AND paid_at<v_day_start
     ORDER BY random() LIMIT 3 LOOP
     INSERT INTO meta.order_adjustments(order_id,discount_pct,updated_at) VALUES(v_ord,5,v_day_start+interval '20 hour')
     ON CONFLICT(order_id) DO UPDATE SET discount_pct=LEAST(30,meta.order_adjustments.discount_pct+5),updated_at=EXCLUDED.updated_at;
     PERFORM meta.reprice_orders(v_ord,v_ord,v_day_start+interval '20 hour');
-    v_fixed:=v_fixed+1;
+    IF (SELECT total_amount FROM erp.orders WHERE order_id=v_ord) <> v_before THEN
+      v_fixed:=v_fixed+1;
+    END IF;
   END LOOP;
   v_stats:=v_stats||jsonb_build_object('amount_fixes',v_fixed);
 
@@ -631,7 +636,15 @@ BEGIN
   PERFORM meta.sync_payments();
   v_n:=meta.snapshot_inventory(p_date);
   v_stats:=v_stats||jsonb_build_object('inventory_rows',v_n);
-  PERFORM meta.publish_promotions(v_cutoff);
+  v_n:=meta.publish_promotions(v_cutoff);
+  -- Один заказ может пройти несколько этапов в один день, включая саму кассу.
+  SELECT v_stats || jsonb_build_object(
+    'crm_rows', v_n,
+    'paid', count(*) FILTER (WHERE paid_at >= v_day_start),
+    'shipped', count(*) FILTER (WHERE shipped_at >= v_day_start),
+    'delivered', count(*) FILTER (WHERE delivered_at >= v_day_start),
+    'cancelled', count(*) FILTER (WHERE cancelled_at >= v_day_start)
+  ) INTO v_stats FROM erp.orders WHERE updated_at >= v_day_start;
   INSERT INTO meta.simulated_days(sim_date,stats) VALUES(p_date,v_stats);
   RETURN v_stats;
 END $$;
@@ -643,6 +656,11 @@ BEGIN
   TRUNCATE meta.pending_returns,meta.inventory_movements,meta.inventory_balance,meta.order_adjustments,meta.order_promotions,
     erp.inventory,erp.returns,erp.payments,erp.order_lines,erp.orders,erp.customers,erp.products,
     erp.categories,erp.stores,crm.promo_participation,crm.promotions,meta.simulated_days,meta.assortment,meta.assortment_cnt,meta.config;
-  PERFORM setval('meta.seq_order',1,false),setval('meta.seq_order_no',1,false),setval('meta.seq_line',1,false),
-    setval('meta.seq_payment',1,false),setval('meta.seq_return',1,false),setval('meta.seq_participation',1,false);
+  -- RESTART откатывается вместе с TRUNCATE при ошибке или ROLLBACK.
+  ALTER SEQUENCE meta.seq_order RESTART;
+  ALTER SEQUENCE meta.seq_order_no RESTART;
+  ALTER SEQUENCE meta.seq_line RESTART;
+  ALTER SEQUENCE meta.seq_payment RESTART;
+  ALTER SEQUENCE meta.seq_return RESTART;
+  ALTER SEQUENCE meta.seq_participation RESTART;
 END $$;
