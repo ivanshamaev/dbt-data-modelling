@@ -22,6 +22,8 @@ load_sources() {
     "${psql[@]}" < sql/01_generator.sql
 }
 load_sources
+"${psql[@]}" < tests/generator_clock_fixture.sql
+load_sources
 "${psql[@]}" < tests/generator_edge_cases.sql
 load_sources
 # Тот же seed, что у полного набора: уменьшены только число клиентов/SKU/заказов.

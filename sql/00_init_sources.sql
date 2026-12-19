@@ -208,6 +208,15 @@ CREATE TABLE meta.inventory_balance (
     PRIMARY KEY (store_id, product_id)
 );
 
+-- До наступления срока возврат не виден потребителям ERP.
+CREATE TABLE meta.pending_returns (
+    order_line_id bigint PRIMARY KEY REFERENCES erp.order_lines(order_line_id),
+    return_ts timestamptz NOT NULL,
+    qty integer NOT NULL CHECK (qty > 0),
+    reason text NOT NULL
+);
+CREATE INDEX pending_returns_ts_idx ON meta.pending_returns(return_ts);
+
 CREATE SEQUENCE meta.seq_order         START 1;   -- order_id
 CREATE SEQUENCE meta.seq_order_no      START 1;   -- числовая часть order_no
 CREATE SEQUENCE meta.seq_line          START 1;

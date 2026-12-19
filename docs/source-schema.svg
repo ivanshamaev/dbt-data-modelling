@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="820" viewBox="0 0 1280 820" role="img" aria-labelledby="title desc">
+<title id="title">RetailCo · Связи таблиц PostgreSQL</title>
+<desc id="desc">Девять таблиц ERP и две таблицы CRM. Стрелки идут от зависимых записей к родительским. Номер заказа в CRM не имеет внешнего ключа.</desc>
+<defs>
+<marker id="fk" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path fill="#476580" d="M0 0L8 4L0 8Z"/></marker>
+<marker id="join" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path fill="#aa5015" d="M0 0L8 4L0 8Z"/></marker>
+</defs>
+<style>text{font:16px "DejaVu Sans",sans-serif;fill:#203751}.head{font:bold 18px "DejaVu Sans";fill:white}.key{font:bold 13px "DejaVu Sans";fill:#34627c}.label{font:bold 24px "DejaVu Sans"}</style>
+<rect width="1280" height="820" fill="#f2f6fa"/>
+<text x="32" y="45" class="label">RetailCo   /   PostgreSQL</text>
+<text x="1248" y="44" text-anchor="end">Источники ETL    ·    9 таблиц ERP    /    2 таблицы CRM</text>
+<g transform="translate(32 80)"><rect width="256" height="180" rx="12" fill="white" stroke="#c4d3e1"/>
+<path fill="#204e77" d="M0 12Q0 0 12 0H244Q256 0 256 12V44H0Z"/><text class="head" x="14" y="29">erp.stores</text>
+<text x="14" y="71">store_id</text><text x="242" y="71" text-anchor="end" class="key">PK</text>
+<text x="14" y="101">city, format</text><text x="242" y="101" text-anchor="end" class="key"></text>
+<text x="14" y="131">opened_at</text><text x="242" y="131" text-anchor="end" class="key"></text>
+<text x="14" y="161">closed_at</text><text x="242" y="161" text-anchor="end" class="key"></text>
+</g>
+<g transform="translate(352 80)"><rect width="256" height="180" rx="12" fill="white" stroke="#c4d3e1"/>
+<path fill="#204e77" d="M0 12Q0 0 12 0H244Q256 0 256 12V44H0Z"/><text class="head" x="14" y="29">erp.inventory</text>
+<text x="14" y="71">snap_date</text><text x="242" y="71" text-anchor="end" class="key">PK</text>
+<text x="14" y="101">store_id</text><text x="242" y="101" text-anchor="end" class="key">PK FK</text>
+<text x="14" y="131">product_id</text><text x="242" y="131" text-anchor="end" class="key">PK FK</text>
+<text x="14" y="161">qty_on_hand, qty_reserved</text><text x="242" y="161" text-anchor="end" class="key"></text>
+</g>
+<g transform="translate(672 80)"><rect width="256" height="180" rx="12" fill="white" stroke="#c4d3e1"/>
+<path fill="#204e77" d="M0 12Q0 0 12 0H244Q256 0 256 12V44H0Z"/><text class="head" x="14" y="29">erp.products</text>
+<text x="14" y="71">product_id</text><text x="242" y="71" text-anchor="end" class="key">PK</text>
+<text x="14" y="101">category_id</text><text x="242" y="101" text-anchor="end" class="key">FK</text>
+<text x="14" y="131">sku</text><text x="242" y="131" text-anchor="end" class="key">UQ</text>
+<text x="14" y="161">list_price, launched_at</text><text x="242" y="161" text-anchor="end" class="key"></text>
+</g>
+<g transform="translate(992 80)"><rect width="256" height="180" rx="12" fill="white" stroke="#c4d3e1"/>
+<path fill="#204e77" d="M0 12Q0 0 12 0H244Q256 0 256 12V44H0Z"/><text class="head" x="14" y="29">erp.categories</text>
+<text x="14" y="71">category_id</text><text x="242" y="71" text-anchor="end" class="key">PK</text>
+<text x="14" y="101">parent_category_id</text><text x="242" y="101" text-anchor="end" class="key">FK</text>
+<text x="14" y="131">name</text><text x="242" y="131" text-anchor="end" class="key"></text>
+</g>
+<g transform="translate(32 320)"><rect width="256" height="180" rx="12" fill="white" stroke="#c4d3e1"/>
+<path fill="#204e77" d="M0 12Q0 0 12 0H244Q256 0 256 12V44H0Z"/><text class="head" x="14" y="29">erp.customers</text>
+<text x="14" y="71">customer_id</text><text x="242" y="71" text-anchor="end" class="key">PK</text>
+<text x="14" y="101">segment, city</text><text x="242" y="101" text-anchor="end" class="key"></text>
+<text x="14" y="131">registered_at</text><text x="242" y="131" text-anchor="end" class="key"></text>
+<text x="14" y="161">deleted_at</text><text x="242" y="161" text-anchor="end" class="key"></text>
+</g>
+<g transform="translate(352 320)"><rect width="256" height="180" rx="12" fill="white" stroke="#c4d3e1"/>
+<path fill="#215cbb" d="M0 12Q0 0 12 0H244Q256 0 256 12V44H0Z"/><text class="head" x="14" y="29">erp.orders</text>
+<text x="14" y="71">order_id</text><text x="242" y="71" text-anchor="end" class="key">PK</text>
+<text x="14" y="101">order_no</text><text x="242" y="101" text-anchor="end" class="key">UQ</text>
+<text x="14" y="131">customer_id</text><text x="242" y="131" text-anchor="end" class="key">FK</text>
+<text x="14" y="161">store_id</text><text x="242" y="161" text-anchor="end" class="key">FK</text>
+</g>
+<g transform="translate(672 320)"><rect width="256" height="180" rx="12" fill="white" stroke="#c4d3e1"/>
+<path fill="#204e77" d="M0 12Q0 0 12 0H244Q256 0 256 12V44H0Z"/><text class="head" x="14" y="29">erp.order_lines</text>
+<text x="14" y="71">order_line_id</text><text x="242" y="71" text-anchor="end" class="key">PK</text>
+<text x="14" y="101">order_id</text><text x="242" y="101" text-anchor="end" class="key">FK</text>
+<text x="14" y="131">product_id</text><text x="242" y="131" text-anchor="end" class="key">FK</text>
+<text x="14" y="161">qty, line_amount</text><text x="242" y="161" text-anchor="end" class="key"></text>
+</g>
+<g transform="translate(992 320)"><rect width="256" height="180" rx="12" fill="white" stroke="#c4d3e1"/>
+<path fill="#204e77" d="M0 12Q0 0 12 0H244Q256 0 256 12V44H0Z"/><text class="head" x="14" y="29">erp.returns</text>
+<text x="14" y="71">return_id</text><text x="242" y="71" text-anchor="end" class="key">PK</text>
+<text x="14" y="101">order_line_id</text><text x="242" y="101" text-anchor="end" class="key">FK</text>
+<text x="14" y="131">return_ts, qty</text><text x="242" y="131" text-anchor="end" class="key"></text>
+<text x="14" y="161">refund_amount</text><text x="242" y="161" text-anchor="end" class="key"></text>
+</g>
+<g transform="translate(32 560)"><rect width="256" height="180" rx="12" fill="white" stroke="#c4d3e1"/>
+<path fill="#08776e" d="M0 12Q0 0 12 0H244Q256 0 256 12V44H0Z"/><text class="head" x="14" y="29">crm.promotions</text>
+<text x="14" y="71">promo_id</text><text x="242" y="71" text-anchor="end" class="key">PK</text>
+<text x="14" y="101">mechanics</text><text x="242" y="101" text-anchor="end" class="key"></text>
+<text x="14" y="131">discount_value</text><text x="242" y="131" text-anchor="end" class="key"></text>
+<text x="14" y="161">starts_at, ends_at</text><text x="242" y="161" text-anchor="end" class="key"></text>
+</g>
+<g transform="translate(352 560)"><rect width="256" height="180" rx="12" fill="white" stroke="#c4d3e1"/>
+<path fill="#08776e" d="M0 12Q0 0 12 0H244Q256 0 256 12V44H0Z"/><text class="head" style="font-size:16px" x="14" y="29">crm.promo_participation</text>
+<text x="14" y="71">id</text><text x="242" y="71" text-anchor="end" class="key">PK</text>
+<text x="14" y="101">promo_id</text><text x="242" y="101" text-anchor="end" class="key">FK</text>
+<text x="14" y="131">order_no</text><text x="242" y="131" text-anchor="end" class="key"></text>
+<text x="14" y="161">attached_at, sync_ts</text><text x="242" y="161" text-anchor="end" class="key"></text>
+</g>
+<g transform="translate(672 560)"><rect width="256" height="180" rx="12" fill="white" stroke="#c4d3e1"/>
+<path fill="#204e77" d="M0 12Q0 0 12 0H244Q256 0 256 12V44H0Z"/><text class="head" x="14" y="29">erp.payments</text>
+<text x="14" y="71">payment_id</text><text x="242" y="71" text-anchor="end" class="key">PK</text>
+<text x="14" y="101">order_id</text><text x="242" y="101" text-anchor="end" class="key">FK</text>
+<text x="14" y="131">amount, status</text><text x="242" y="131" text-anchor="end" class="key"></text>
+<text x="14" y="161">refunded_amount</text><text x="242" y="161" text-anchor="end" class="key"></text>
+</g>
+<path d="M352 170H289" stroke="#476580" stroke-width="2.5" fill="none" marker-end="url(#fk)"/>
+<path d="M608 170H671" stroke="#476580" stroke-width="2.5" fill="none" marker-end="url(#fk)"/>
+<path d="M928 170H991" stroke="#476580" stroke-width="2.5" fill="none" marker-end="url(#fk)"/>
+<path d="M1170 260V286H1060V261" stroke="#476580" stroke-width="2.5" fill="none" marker-end="url(#fk)"/>
+<path d="M404 320V290H160V261" stroke="#476580" stroke-width="2.5" fill="none" marker-end="url(#fk)"/>
+<path d="M800 320V261" stroke="#476580" stroke-width="2.5" fill="none" marker-end="url(#fk)"/>
+<path d="M352 410H289" stroke="#476580" stroke-width="2.5" fill="none" marker-end="url(#fk)"/>
+<path d="M672 410H609" stroke="#476580" stroke-width="2.5" fill="none" marker-end="url(#fk)"/>
+<path d="M992 410H929" stroke="#476580" stroke-width="2.5" fill="none" marker-end="url(#fk)"/>
+<path d="M352 650H289" stroke="#476580" stroke-width="2.5" fill="none" marker-end="url(#fk)"/>
+<path d="M800 560V530H555V501" stroke="#476580" stroke-width="2.5" fill="none" marker-end="url(#fk)"/>
+<path d="M994 595H1049" stroke="#476580" stroke-width="2.5" fill="none" marker-end="url(#fk)"/>
+<path d="M450 560V501 M994 642H1049" stroke="#aa5015" stroke-width="2.5" stroke-dasharray="7 5" fill="none" marker-end="url(#join)"/>
+<text x="1065" y="601">Внешний ключ</text>
+<text x="1065" y="648">По order_no</text>
+<text x="994" y="689">Стрелка ведёт к записи</text>
+<text x="994" y="714">родительской таблицы.</text>
+<text x="32" y="790">PK — первичный ключ      ·      FK — внешний ключ      ·      UQ — уникальное поле</text>
+<text x="1248" y="790" text-anchor="end">Показаны ключи и часть полей</text>
+</svg>

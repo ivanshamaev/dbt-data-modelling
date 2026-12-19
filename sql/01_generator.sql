@@ -1,4 +1,4 @@
--- RetailCo 4.0: согласованные бизнес-связи, суммы в рублях, время UTC.
+-- RetailCo 4.1: согласованные бизнес-связи, суммы в рублях, время UTC.
 -- seed_history создаёт начальное состояние; simulate_day применяет только следующий день.
 -- Изменение договоров источника требует нового изолированного источника и новой Bronze.
 
@@ -86,24 +86,34 @@ BEGIN
       random() AS pay, random() AS cancel, random() AS cancel_paid
     FROM generate_series(1, p_count) g(i)
   ), stamped AS MATERIALIZED (
-    SELECT d.i, d.cu, d.st, d.pay, d.cancel, d.cancel_paid, CASE WHEN ch < 0.55 THEN 'shop' WHEN ch < 0.80 THEN 'web' ELSE 'app' END AS channel,
+    SELECT d.i, d.cu, d.st, d.pay, d.cancel, d.cancel_paid, CASE
+      -- Запоздавшие заказы только онлайн, чтобы не менять вчерашний склад.
+      WHEN p_seen_at IS NOT NULL THEN CASE WHEN ch < 5.0/9 THEN 'web' ELSE 'app' END
+      WHEN ch < 0.55 THEN 'shop' WHEN ch < 0.80 THEN 'web' ELSE 'app' END AS channel,
       p_day::timestamp + make_interval(hours => CASE WHEN hr < 0.15 THEN 8 + floor(random()*4)::int
         WHEN hr < 0.45 THEN 12 + floor(random()*6)::int WHEN hr < 0.90 THEN 18 + floor(random()*4)::int
         ELSE 22 + floor(random()*2)::int END, mins => floor(random()*60)::int) AS created
     FROM draws d
   ), paid AS MATERIALIZED (
-    SELECT s.i, s.cu, s.st, s.cancel, s.cancel_paid, s.channel, s.created, CASE WHEN cancel >= 0.03 THEN CASE WHEN pay < 0.4 AND extract(hour FROM created) < 18
+    SELECT s.i, s.cu, s.st, s.cancel, s.cancel_paid, s.channel, s.created, CASE WHEN cancel >= 0.03 THEN CASE
+      WHEN channel = 'shop' THEN created
+      WHEN pay < 0.4 AND extract(hour FROM created) < 18
       THEN greatest(created + interval '5 minute', p_seen_at) ELSE greatest(p_day::timestamp + interval '1 day' + (9 + random()*9)*interval '1 hour', p_seen_at) END END AS paid
     FROM stamped s
   ), cancelled AS MATERIALIZED (
-    SELECT p.i, p.cu, p.st, p.channel, p.created, p.paid, CASE WHEN cancel < 0.03 THEN created + (1 + random()*20)*interval '1 hour'
+    SELECT p.i, p.cu, p.st, p.channel, p.created, p.paid, CASE
+      WHEN channel = 'shop' THEN CASE WHEN paid IS NULL THEN created END
+      WHEN cancel < 0.03 THEN created + (1 + random()*20)*interval '1 hour'
       WHEN cancel_paid < 0.005 THEN paid + interval '1 hour' END AS cancelled
     FROM paid p
   ), shipped AS MATERIALIZED (
-    SELECT c.i, c.cu, c.st, c.channel, c.created, c.paid, c.cancelled, CASE WHEN cancelled IS NULL THEN paid + (2 + random()*28)*interval '1 hour' END AS shipped
+    SELECT c.i, c.cu, c.st, c.channel, c.created, c.paid, c.cancelled, CASE
+      WHEN channel = 'shop' THEN paid
+      WHEN cancelled IS NULL THEN paid + (2 + random()*28)*interval '1 hour' END AS shipped
     FROM cancelled c
   ), delivered AS MATERIALIZED (
-    SELECT s.i, s.cu, s.st, s.channel, s.created, s.paid, s.cancelled, s.shipped, shipped + (6 + random()*66)*interval '1 hour' AS delivered FROM shipped s
+    SELECT s.i, s.cu, s.st, s.channel, s.created, s.paid, s.cancelled, s.shipped,
+      CASE WHEN channel = 'shop' THEN shipped ELSE shipped + (6 + random()*66)*interval '1 hour' END AS delivered FROM shipped s
   ), visible AS MATERIALIZED (
     SELECT d.i, d.cu, d.st, d.channel, d.created, CASE WHEN paid < p_cutoff THEN paid END AS pa,
       CASE WHEN shipped < p_cutoff THEN shipped END AS sh,
@@ -289,6 +299,35 @@ BEGIN
   RETURN n;
 END $$;
 
+-- Каждый интервал доставки обрабатывается один раз под блокировкой генератора.
+-- Отложенные возвраты переходят через границу истории без повторного розыгрыша.
+CREATE OR REPLACE FUNCTION meta.process_returns(p_start timestamptz, p_cutoff timestamptz)
+RETURNS integer LANGUAGE plpgsql SET TimeZone = 'UTC' AS $$
+DECLARE n integer;
+BEGIN
+  INSERT INTO meta.pending_returns(order_line_id, return_ts, qty, reason)
+  SELECT l.order_line_id, o.delivered_at + (1 + random()*25)*interval '1 day',
+    least(l.qty, 1 + (random()<0.35)::integer),
+    CASE WHEN o.channel='shop' THEN
+      (ARRAY['defect','wrong_item','changed_mind'])[1 + floor(random()*3)::integer]
+    ELSE
+      (ARRAY['defect','wrong_item','changed_mind','damaged_delivery','late_delivery'])[1 + floor(random()*5)::integer]
+    END
+  FROM erp.orders o JOIN erp.order_lines l USING (order_id)
+  WHERE o.delivered_at >= p_start AND o.delivered_at < p_cutoff AND random() < 0.04;
+
+  WITH due AS (
+    DELETE FROM meta.pending_returns WHERE return_ts < p_cutoff RETURNING *
+  )
+  INSERT INTO erp.returns(return_id, order_line_id, return_ts, qty, reason, refund_amount)
+  SELECT nextval('meta.seq_return'), d.order_line_id, d.return_ts, d.qty, d.reason,
+    round(l.line_amount::numeric * d.qty / l.qty)::bigint
+  FROM due d JOIN erp.order_lines l USING (order_line_id)
+  ORDER BY d.return_ts, d.order_line_id;
+  GET DIAGNOSTICS n = ROW_COUNT;
+  RETURN n;
+END $$;
+
 -- Параметры объёма позволяют проверять настоящий seed на небольшом наборе.
 DROP FUNCTION IF EXISTS meta.seed_history(date);
 CREATE OR REPLACE FUNCTION meta.seed_history(
@@ -308,7 +347,7 @@ BEGIN
   PERFORM setseed(0.42);
   PERFORM meta.reset_sources();
   INSERT INTO meta.config VALUES ('t0',p_t0::text), ('history_days',p_history_days::text),
-    ('daily_orders',p_daily_orders::text), ('generator_version','4.0.0');
+    ('daily_orders',p_daily_orders::text), ('generator_version','4.1.0');
   -- Справочники вставляются ниже; первые четыре товара доступны с начала истории.
   RAISE NOTICE '[seed] stores… %', clock_timestamp();
   -- ---------------------------------------------------------------- stores --
@@ -455,18 +494,7 @@ BEGIN
     IF (d-v_hist_start)%100=0 THEN RAISE NOTICE '[seed] заказы: %',d; END IF;
   END LOOP;
 
-  WITH draws AS MATERIALIZED (
-    SELECT l.order_line_id, l.qty, l.line_amount,
-      o.delivered_at + (1 + random()*25)*interval '1 day' AS return_ts,
-      LEAST(l.qty, 1 + (random()<0.35)::integer) AS qty_returned, random() AS selected,
-      1 + floor(random()*5)::integer AS reason
-    FROM erp.order_lines l JOIN erp.orders o USING (order_id) WHERE o.delivered_at IS NOT NULL
-  )
-  INSERT INTO erp.returns(return_id, order_line_id, return_ts, qty, reason, refund_amount)
-  SELECT nextval('meta.seq_return'), order_line_id, return_ts, qty_returned,
-    (ARRAY['defect','wrong_item','changed_mind','damaged_delivery','late_delivery'])[reason],
-    round(line_amount::numeric * qty_returned / qty)::bigint
-  FROM draws WHERE selected < 0.04 AND return_ts < v_t0_eod ORDER BY return_ts, order_line_id;
+  PERFORM meta.process_returns(v_hist_start, v_t0_eod);
   PERFORM meta.mark_full_returns();
   PERFORM meta.sync_payments();
   PERFORM meta.publish_promotions(v_t0_eod);
@@ -474,7 +502,7 @@ BEGIN
     PERFORM meta.snapshot_inventory(d);
     IF (d-v_hist_start)%100=0 THEN RAISE NOTICE '[seed] остатки: %',d; END IF;
   END LOOP;
-  INSERT INTO meta.simulated_days(sim_date,stats) VALUES(p_t0,jsonb_build_object('seed',true,'generator_version','4.0.0'));
+  INSERT INTO meta.simulated_days(sim_date,stats) VALUES(p_t0,jsonb_build_object('seed',true,'generator_version','4.1.0'));
 END $$;
 
 CREATE OR REPLACE FUNCTION meta.simulate_day(p_date date)
@@ -533,22 +561,6 @@ BEGIN
   WHERE status='created' AND order_ts<v_day_start-interval '6 hour' AND random()<0.05;
   GET DIAGNOSTICS v_n=ROW_COUNT; v_stats:=v_stats||jsonb_build_object('cancelled',v_n);
 
-  WITH draws AS MATERIALIZED (
-    SELECT l.order_line_id,l.qty,l.line_amount,
-      LEAST(l.qty-COALESCE(r.qty,0),1+(random()<0.35)::integer)::integer AS rq,
-      COALESCE(r.qty,0) AS previous_qty,COALESCE(r.amount,0) AS previous_amount,
-      v_ts+random()*interval '8 hour' AS at,random() AS selected,1+floor(random()*5)::integer AS reason
-    FROM erp.order_lines l JOIN erp.orders o USING(order_id)
-    LEFT JOIN(SELECT order_line_id,sum(qty) AS qty,sum(refund_amount) AS amount FROM erp.returns GROUP BY order_line_id) r USING(order_line_id)
-    WHERE o.status='delivered' AND o.delivered_at>=v_day_start-interval '12 day' AND o.delivered_at<v_day_start
-  )
-  INSERT INTO erp.returns(return_id,order_line_id,return_ts,qty,reason,refund_amount)
-  SELECT nextval('meta.seq_return'),order_line_id,at,rq,
-    (ARRAY['defect','wrong_item','changed_mind','damaged_delivery','late_delivery'])[reason],
-    round(line_amount::numeric*(previous_qty+rq)/qty)::bigint-previous_amount
-  FROM draws WHERE selected<0.04 AND rq>0 ORDER BY order_line_id;
-  GET DIAGNOSTICS v_n=ROW_COUNT; v_stats:=v_stats||jsonb_build_object('returns_new',v_n);
-
   -- =============================== 4. Смены сегмента/города (~30/день, №1)
   UPDATE erp.customers SET
     segment = CASE segment
@@ -599,6 +611,10 @@ BEGIN
   v_n:=v_n+meta.create_orders(p_date-1,2,v_cutoff,v_ts);
   v_stats:=v_stats||jsonb_build_object('new_orders',v_n,'late_arriving',2);
 
+  -- Учитываем в том числе кассовые продажи текущего дня.
+  v_n:=meta.process_returns(v_day_start,v_cutoff);
+  v_stats:=v_stats||jsonb_build_object('returns_new',v_n);
+
   FOR v_ord IN SELECT order_id FROM erp.orders
     WHERE status IN('paid','shipped') AND order_ts>p_date-30 AND paid_at<v_day_start
     ORDER BY random() LIMIT 3 LOOP
@@ -624,7 +640,7 @@ CREATE OR REPLACE FUNCTION meta.reset_sources()
 RETURNS void LANGUAGE plpgsql SET TimeZone = 'UTC' AS $$
 BEGIN
   PERFORM pg_advisory_xact_lock(87206310);
-  TRUNCATE meta.inventory_movements,meta.inventory_balance,meta.order_adjustments,meta.order_promotions,
+  TRUNCATE meta.pending_returns,meta.inventory_movements,meta.inventory_balance,meta.order_adjustments,meta.order_promotions,
     erp.inventory,erp.returns,erp.payments,erp.order_lines,erp.orders,erp.customers,erp.products,
     erp.categories,erp.stores,crm.promo_participation,crm.promotions,meta.simulated_days,meta.assortment,meta.assortment_cnt,meta.config;
   PERFORM setval('meta.seq_order',1,false),setval('meta.seq_order_no',1,false),setval('meta.seq_line',1,false),

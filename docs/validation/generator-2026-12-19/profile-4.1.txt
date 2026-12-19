@@ -1,0 +1,157 @@
+ Container retailco-generator-check-postgres-1  Running
+ Container retailco-generator-check-postgres-1  Waiting
+ Container retailco-generator-check-postgres-1  Healthy
+NOTICE:  schema "crm" does not exist, skipping
+NOTICE:  schema "erp" does not exist, skipping
+NOTICE:  schema "meta" does not exist, skipping
+NOTICE:  function meta.seed_history(date) does not exist, skipping
+NOTICE:  [seed] stores… 2026-12-19 19:32:30.001942+00
+NOTICE:  [seed] categories… 2026-12-19 19:32:30.002815+00
+NOTICE:  [seed] products… 2026-12-19 19:32:30.01777+00
+NOTICE:  [seed] customers… 2026-12-19 19:32:30.027338+00
+NOTICE:  [seed] assortment… 2026-12-19 19:32:30.060374+00
+NOTICE:  [seed] promotions… 2026-12-19 19:32:30.079714+00
+NOTICE:  [seed] заказы: 2026-06-04
+NOTICE:  [seed] остатки: 2026-06-04
+                                         version                                          | seed_history
+------------------------------------------------------------------------------------------+--------------
+ PostgreSQL 17.11 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit |
+(1 row)
+
+             rule             | violations
+------------------------------+------------
+ order_customer_time          |          0
+ order_store_time             |          0
+ order_store_channel          |          0
+ line_product_time            |          0
+ line_assortment              |          0
+ order_total_and_lines        |          0
+ line_amount_rule             |          0
+ payment_net_balance          |          0
+ unpaid_has_payment           |          0
+ payment_refund_bounds        |          0
+ payment_status_amount        |          0
+ return_after_delivery        |          0
+ return_qty_and_money         |          0
+ returned_order_complete      |          0
+ shop_checkout                |          0
+ pending_return_schedule      |          0
+ order_lifecycle              |          0
+ no_future_order_events       |          0
+ no_future_payment_events     |          0
+ no_future_return_events      |          0
+ promotion_status_dates       |          0
+ crm_delivery_time            |          0
+ crm_only_intentional_orphans |          0
+ crm_order_promotion_time     |          0
+ crm_duplicate_participation  |          0
+ inventory_reserved           |          0
+ inventory_store_product_time |          0
+ inventory_balance_equation   |          0
+ inventory_day_continuity     |          0
+ inventory_matches_movements  |          0
+(30 rows)
+
+NOTICE:  PASS: 30 бизнес-контрактов генератора
+             rule             | violations
+------------------------------+------------
+ order_customer_time          |          0
+ order_store_time             |          0
+ order_store_channel          |          0
+ line_product_time            |          0
+ line_assortment              |          0
+ order_total_and_lines        |          0
+ line_amount_rule             |          0
+ payment_net_balance          |          0
+ unpaid_has_payment           |          0
+ payment_refund_bounds        |          0
+ payment_status_amount        |          0
+ return_after_delivery        |          0
+ return_qty_and_money         |          0
+ returned_order_complete      |          0
+ shop_checkout                |          0
+ pending_return_schedule      |          0
+ order_lifecycle              |          0
+ no_future_order_events       |          0
+ no_future_payment_events     |          0
+ no_future_return_events      |          0
+ promotion_status_dates       |          0
+ crm_delivery_time            |          0
+ crm_only_intentional_orphans |          0
+ crm_order_promotion_time     |          0
+ crm_duplicate_participation  |          0
+ inventory_reserved           |          0
+ inventory_store_product_time |          0
+ inventory_balance_equation   |          0
+ inventory_day_continuity     |          0
+ inventory_matches_movements  |          0
+(30 rows)
+
+NOTICE:  PASS: 30 бизнес-контрактов генератора
+ schema_name |     table_name      |                                relation
+-------------+---------------------+-------------------------------------------------------------------------
+ crm         | promo_participation | FOREIGN KEY (promo_id) REFERENCES crm.promotions(promo_id)
+ crm         | promo_participation | PRIMARY KEY (id)
+ crm         | promotions          | PRIMARY KEY (promo_id)
+ erp         | categories          | FOREIGN KEY (parent_category_id) REFERENCES erp.categories(category_id)
+ erp         | categories          | PRIMARY KEY (category_id)
+ erp         | customers           | PRIMARY KEY (customer_id)
+ erp         | inventory           | FOREIGN KEY (product_id) REFERENCES erp.products(product_id)
+ erp         | inventory           | FOREIGN KEY (store_id) REFERENCES erp.stores(store_id)
+ erp         | inventory           | PRIMARY KEY (snap_date, store_id, product_id)
+ erp         | order_lines         | FOREIGN KEY (order_id) REFERENCES erp.orders(order_id)
+ erp         | order_lines         | FOREIGN KEY (product_id) REFERENCES erp.products(product_id)
+ erp         | order_lines         | PRIMARY KEY (order_line_id)
+ erp         | orders              | FOREIGN KEY (customer_id) REFERENCES erp.customers(customer_id)
+ erp         | orders              | FOREIGN KEY (store_id) REFERENCES erp.stores(store_id)
+ erp         | orders              | PRIMARY KEY (order_id)
+ erp         | orders              | UNIQUE (order_no)
+ erp         | payments            | FOREIGN KEY (order_id) REFERENCES erp.orders(order_id)
+ erp         | payments            | PRIMARY KEY (payment_id)
+ erp         | products            | FOREIGN KEY (category_id) REFERENCES erp.categories(category_id)
+ erp         | products            | PRIMARY KEY (product_id)
+ erp         | products            | UNIQUE (sku)
+ erp         | returns             | FOREIGN KEY (order_line_id) REFERENCES erp.order_lines(order_line_id)
+ erp         | returns             | PRIMARY KEY (return_id)
+ erp         | stores              | PRIMARY KEY (store_id)
+(24 rows)
+
+ table_schema |     table_name      | rows
+--------------+---------------------+-------
+ crm          | promo_participation | 2096
+ crm          | promotions          | 60
+ erp          | categories          | 325
+ erp          | customers           | 5000
+ erp          | inventory           | 81960
+ erp          | order_lines         | 42236
+ erp          | orders              | 14489
+ erp          | payments            | 14978
+ erp          | products            | 120
+ erp          | returns             | 1368
+ erp          | stores              | 16
+(11 rows)
+
+  phase   | lines | affected | lines_pct | units_pct
+----------+-------+----------+-----------+-----------
+ seed     |  6966 |      276 |      3.96 |      1.94
+ live     |  8738 |      313 |      3.58 |      1.80
+ boundary |  7329 |      269 |      3.67 |      1.76
+(3 rows)
+
+NOTICE:  PASS: доля возвратов в трёх окнах и перенос через T0
+ channel | orders | avg_rub | median_rub | cancelled | paid | paid_later | delivered
+---------+--------+---------+------------+-----------+------+------------+-----------
+ app     |   2949 |   45237 |      35610 |        93 | 2835 |       2312 |      2751
+ shop    |   7797 |   44187 |      34969 |       243 | 7554 |          0 |      7554
+ web     |   3743 |   45000 |      35795 |        83 | 3611 |       2991 |      3502
+(3 rows)
+
+ paid_orders | split | split_pct
+-------------+-------+-----------
+       14000 |   978 |      6.99
+(1 row)
+
+ participations | unmatched |        min_lag        |        max_lag
+----------------+-----------+-----------------------+-----------------------
+           2096 |        20 | 1 day 00:00:05.266323 | 2 days 23:57:47.84146
+(1 row)

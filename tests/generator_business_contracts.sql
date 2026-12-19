@@ -62,6 +62,20 @@ SELECT 'returned_order_complete', count(*) FROM erp.orders o LEFT JOIN returned 
 JOIN bought b USING (order_id) WHERE (o.status = 'returned') IS DISTINCT FROM (coalesce(r.qty, 0) = b.qty)
     OR (o.status = 'returned' AND o.updated_at < r.last_at)
 UNION ALL
+SELECT 'shop_checkout', count(*) FROM erp.orders
+WHERE channel='shop' AND NOT (
+    (status IN ('delivered','returned') AND paid_at IS NOT DISTINCT FROM order_ts
+     AND shipped_at IS NOT DISTINCT FROM order_ts AND delivered_at IS NOT DISTINCT FROM order_ts
+     AND cancelled_at IS NULL)
+    OR (status='cancelled' AND cancelled_at IS NOT DISTINCT FROM order_ts
+        AND paid_at IS NULL AND shipped_at IS NULL AND delivered_at IS NULL))
+UNION ALL
+SELECT 'pending_return_schedule', count(*) FROM meta.pending_returns p
+JOIN erp.order_lines l USING (order_line_id) JOIN erp.orders o USING (order_id) CROSS JOIN cutoff
+WHERE p.return_ts < cutoff.at OR o.delivered_at IS NULL OR p.qty > l.qty
+    OR p.return_ts - o.delivered_at NOT BETWEEN interval '1 day' AND interval '26 days'
+    OR EXISTS (SELECT 1 FROM erp.returns r WHERE r.order_line_id=p.order_line_id)
+UNION ALL
 SELECT 'order_lifecycle', count(*) FROM erp.orders
 WHERE paid_at < order_ts OR shipped_at < paid_at OR delivered_at < shipped_at OR cancelled_at < order_ts
     OR (shipped_at IS NOT NULL AND paid_at IS NULL) OR (delivered_at IS NOT NULL AND shipped_at IS NULL)
@@ -117,5 +131,5 @@ DECLARE failures jsonb;
 BEGIN
     SELECT jsonb_object_agg(rule, violations) INTO failures FROM generator_business_violations WHERE violations <> 0;
     IF failures IS NOT NULL THEN RAISE EXCEPTION 'Нарушены бизнес-связи генератора: %', failures; END IF;
-    RAISE NOTICE 'PASS: 28 бизнес-контрактов генератора';
+    RAISE NOTICE 'PASS: 30 бизнес-контрактов генератора';
 END $$;
