@@ -26,9 +26,9 @@ with incoming as (
         cancelled_at,
         total_amount,
         updated_at,
-        {{ bronze_tech('erp', 'updated_at') }}
+        {{ ingest_metadata('erp', 'updated_at') }}
     from {{ source('erp_pg', 'orders') }}
-    {{ bronze_lookback('updated_at') }}
+    {{ ingest_lookback('updated_at') }}
 )
 
 select
@@ -50,7 +50,7 @@ select
     s._source,
     s._ingest_date
 from incoming s
-{{ bronze_new_versions([
+{{ exclude_seen_versions([
     'order_id',
     'order_no',
     'customer_id',

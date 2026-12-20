@@ -19,9 +19,9 @@ with incoming as (
         registered_at,
         updated_at,
         deleted_at,
-        {{ bronze_tech('erp', 'updated_at') }}
+        {{ ingest_metadata('erp', 'updated_at') }}
     from {{ source('erp_pg', 'customers') }}
-    {{ bronze_lookback('updated_at') }}
+    {{ ingest_lookback('updated_at') }}
 )
 
 select
@@ -37,7 +37,7 @@ select
     s._source,
     s._ingest_date
 from incoming s
-{{ bronze_new_versions([
+{{ exclude_seen_versions([
     'customer_id',
     'segment',
     'city',

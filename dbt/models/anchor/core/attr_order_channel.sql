@@ -4,7 +4,7 @@
     tags=['anchor'],
 ) }}
 
--- Наблюдения атрибута сохраняются с первым временем доставки из bronze.
+-- Время первого наблюдения атрибута берём из истории Anchor.
 -- valid_from — бизнес-день; superseded_time закрывает только прежнее
 -- утверждение о ТОМ ЖЕ бизнес-дне, а не всю историю сущности.
 with stream as (
@@ -13,7 +13,7 @@ with stream as (
         k.knot_id                as value,
         cast(updated_at as date) as valid_from,
         _loaded_at
-    from {{ ref('raw_erp__orders') }} inner join {{ ref("knot_channel") }} k on k.value = channel
+    from {{ ref('obs_anc_erp__orders') }} inner join {{ ref("knot_channel") }} k on k.value = channel
 ),
 
 dedup as (

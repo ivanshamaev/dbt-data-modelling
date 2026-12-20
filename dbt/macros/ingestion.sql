@@ -1,7 +1,7 @@
 {# ============================================================================
- # Bronze-хелперы (L3.2, план §4)
+ # SQL для загрузки событий, наблюдений и Medallion Bronze
  #
- # Контракт bronze: сырьё как есть + техколонки, никаких бизнес-правил:
+ # Контракт технических колонок
  #   _batch_id    — invocation_id записавшего строку запуска
  #   _loaded_at   — время записи; у mutable точный повтор сохраняет первое время
  #   _source      — 'erp' | 'crm' (record source сырьевого слоя)
@@ -9,7 +9,7 @@
  #                  (mutable: append версий; события/снапшоты: overwrite дня)
  # ========================================================================== #}
 
-{% macro bronze_tech(source_name, event_ts_expr) -%}
+{% macro ingest_metadata(source_name, event_ts_expr) -%}
     '{{ invocation_id }}' as _batch_id,
     now() as _loaded_at,
     '{{ source_name }}' as _source,
@@ -20,7 +20,7 @@
 {# ============================================================================
  # Watermark + lookback (план §3.3.4, §8.2; паттерн №7 «late-arriving»)
  #
- # Канонический инкремент bronze-гайда — окно ЦЕЛЫМИ ДНЯМИ (урок L31:
+ # Инкремент для событий и Medallion Bronze — окно ЦЕЛЫМИ ДНЯМИ (урок L31:
  # голый watermark по event_col режет границу серединой дня, и dynamic_overwrite
  # перезаписывает граничную партицию ЧАСТИЧНО — ранние строки дня теряются;
  # за два прохода пропало 407 строк заказов):
@@ -35,7 +35,7 @@
  # event_col — БЕЗ алиаса: колонка разрешается и в списке FROM модели,
  # и в подзапросе к {{ this }}.
  # ========================================================================== #}
-{% macro bronze_lookback(event_col, days=var('lookback_days', 3)) -%}
+{% macro ingest_lookback(event_col, days=var('lookback_days', 3)) -%}
     {%- if is_incremental() %}
         {% if var('reload_from_date', none) %}
     where cast({{ event_col }} as date) >= cast('{{ var("reload_from_date") }}' as date)
@@ -48,7 +48,7 @@
 
 {# L53: источник содержит текущие состояния. Точное сравнение payload, включая
    updated_at, отделяет повтор доставки от новой версии; NULL сравнивается безопасно. #}
-{% macro bronze_new_versions(columns) -%}
+{% macro exclude_seen_versions(columns) -%}
     {%- set predicates = [] -%}
     {%- for column in columns -%}
         {%- do predicates.append('s.' ~ column ~ ' <=> t.' ~ column) -%}

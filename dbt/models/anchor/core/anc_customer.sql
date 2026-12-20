@@ -8,5 +8,5 @@
 select
     customer_id,
     min(_loaded_at) as insert_time
-from {{ ref('raw_erp__customers') }}
+from {{ ref('obs_anc_erp__customers') }}
 group by 1;

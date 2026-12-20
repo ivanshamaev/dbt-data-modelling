@@ -58,9 +58,11 @@ apply_dbt_builtins = True
 [sqlfluff:templater:jinja:macros]
 hash_key = {% macro hash_key(cols) %}stub_hk{% endmacro %}
 hash_diff = {% macro hash_diff(cols) %}stub_hd{% endmacro %}
-bronze_tech = {% macro bronze_tech(source_name, event_ts_expr) %}stub_bt{% endmacro %}
-bronze_lookback = {% macro bronze_lookback(event_col, days=3) %}where 1 = 1{% endmacro %}
-bronze_new_versions = {% macro bronze_new_versions(columns) %}where 1 = 1{% endmacro %}
+ingest_metadata = {% macro ingest_metadata(source_name, event_ts_expr) %}stub_bt{% endmacro %}
+ingest_lookback = {% macro ingest_lookback(event_col, days=3) %}where 1 = 1{% endmacro %}
+exclude_seen_versions = {% macro exclude_seen_versions(columns) %}where 1 = 1{% endmacro %}
+observation_columns = {% macro observation_columns(entity) %}stub_cols{% endmacro %}
+record_observations = {% macro record_observations(stage, entity) %}select 1{% endmacro %}
 anchor_view = {% macro anchor_view(entity, pk, attributes) %}stub_av{% endmacro %}
 anchor_current_attr = {% macro anchor_current_attr(a, b, c) %}stub_ac{% endmacro %}
 

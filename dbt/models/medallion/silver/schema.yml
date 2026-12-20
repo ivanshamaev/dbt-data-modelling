@@ -13,37 +13,43 @@ models:
       постоянные поля (канал, клиент, order_ts) в каждой версии.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [order_id, valid_from]
+          arguments:
+            combination_of_columns: [order_id, valid_from]
     columns:
       - name: order_id
         data_tests: [not_null]
       - name: channel
         data_tests:
           - accepted_values:
-              values: ['shop', 'web', 'app']
+              arguments:
+                values: ['shop', 'web', 'app']
       - name: status
         data_tests:
           - accepted_values:
-              values: ['created', 'paid', 'shipped', 'delivered', 'cancelled', 'returned']
+              arguments:
+                values: ['created', 'paid', 'shipped', 'delivered', 'cancelled', 'returned']
 
   - name: slv_erp__customers
     description: >-
       Silver-сущность «клиент»: версии сегмент/город/регион (valid-time) из med_bronze.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [customer_id, valid_from]
+          arguments:
+            combination_of_columns: [customer_id, valid_from]
     columns:
       - name: segment
         data_tests:
           - accepted_values:
-              values: ['standard', 'premium', 'vip']
+              arguments:
+                values: ['standard', 'premium', 'vip']
 
   - name: slv_erp__order_lines
     description: >-
       Silver-сущность «строка заказа»: версии сумм (ретро-правки №3).
     data_tests:
       - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [order_line_id, valid_from]
+          arguments:
+            combination_of_columns: [order_line_id, valid_from]
 
   - name: slv_erp__products
     description: Текущее состояние товаров (канонизация brz_erp__products).
@@ -79,7 +85,8 @@ models:
     description: Дневные снимки остатков.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [snap_date, store_id, product_id]
+          arguments:
+            combination_of_columns: [snap_date, store_id, product_id]
 
   - name: slv_crm__promotions
     description: Текущие промо-акции CRM.

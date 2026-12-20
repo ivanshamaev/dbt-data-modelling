@@ -12,7 +12,7 @@ def read_manifest(path):
     models = {key: node for key, node in nodes.items() if node["resource_type"] == "model"}
     for node in models.values():
         if node["schema"] not in {
-            "analytics", "iceberg.bronze", "iceberg.inmon_stage", "iceberg.inmon_core",
+            "analytics", "iceberg.inmon_stage", "iceberg.inmon_core",
             "iceberg.inmon_marts", "iceberg.kimball_stage", "iceberg.vault_stage",
             "iceberg.vault_core", "iceberg.vault_marts", "iceberg.anchor_stage",
             "iceberg.anchor_core", "iceberg.anchor_marts", "iceberg.med_bronze",
@@ -69,8 +69,8 @@ def summarize(manifest, output):
     for node in nodes.values():
         if node["resource_type"] != "test":
             continue
-        owners = {owner(models[dep]) for dep in node["depends_on"]["nodes"] if dep in models} - {"bronze"}
-        label = next(iter(owners)) if len(owners) == 1 else "bronze" if not owners else "cross_contour"
+        owners = {owner(models[dep]) for dep in node["depends_on"]["nodes"] if dep in models}
+        label = next(iter(owners)) if len(owners) == 1 else "sources" if not owners else "cross_contour"
         metrics[label]["tests"] += 1
 
     current = {}
@@ -149,7 +149,7 @@ def summarize(manifest, output):
     for contour, values in sorted(metrics.items()):
         mib = lambda key: f"{values[key] / 1024**2:.2f}"
         print(f"| {contour} | {values['models']} | {values['tests']} | {mib('iceberg_current_bytes')} | {mib('iceberg_retained_prefix_bytes')} | {mib('internal_reported_bytes')} |")
-    print("\nОбщая bronze учитывается отдельно. Views не имеют собственных файлов данных.")
+    print("\nViews не имеют собственных файлов данных.")
     print("S3-префиксы включают старые snapshots и метаданные; немаппированные префиксы не приписаны контурам.")
     print("Internal получен из SHOW DATA, с округлением вывода; source включает индексы PostgreSQL.")
     print("Времена последнего запуска в JSON относятся только к реально выбранным моделям и не являются wall-clock всей сборки.")

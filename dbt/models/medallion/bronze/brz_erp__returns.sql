@@ -18,6 +18,6 @@ select
     qty,
     reason,
     refund_amount,
-    {{ bronze_tech('erp', 'return_ts') }}
+    {{ ingest_metadata('erp', 'return_ts') }}
 from {{ source('erp_pg', 'returns') }}
-{{ bronze_lookback('return_ts') }}
+{{ ingest_lookback('return_ts') }}

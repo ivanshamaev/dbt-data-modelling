@@ -16,7 +16,7 @@ with deduped as (
             partition by product_id, cast(updated_at as date)
             order by updated_at desc, _loaded_at desc
         ) as rn
-    from {{ ref('raw_erp__products') }}
+    from {{ ref('obs_kim_erp__products') }}
 ),
 
 real_changes as (

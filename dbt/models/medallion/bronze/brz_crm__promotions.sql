@@ -19,9 +19,9 @@ with incoming as (
         ends_at,
         status,
         updated_at,
-        {{ bronze_tech('crm', 'updated_at') }}
+        {{ ingest_metadata('crm', 'updated_at') }}
     from {{ source('crm_pg', 'promotions') }}
-    {{ bronze_lookback('updated_at') }}
+    {{ ingest_lookback('updated_at') }}
 )
 
 select
@@ -38,7 +38,7 @@ select
     s._source,
     s._ingest_date
 from incoming s
-{{ bronze_new_versions([
+{{ exclude_seen_versions([
     'promo_id',
     'name',
     'mechanics',

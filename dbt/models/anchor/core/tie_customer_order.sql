@@ -9,5 +9,5 @@ select
     order_id,
     customer_id,
     min(_loaded_at) as insert_time
-from {{ ref('raw_erp__orders') }}
+from {{ ref('obs_anc_erp__orders') }}
 group by order_id, customer_id;

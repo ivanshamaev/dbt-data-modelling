@@ -4,8 +4,8 @@
 ) }}
 
 {# L4.1 · история атрибутов клиента (время-вариантное 3NF-ядро, паттерн №1). #}
-{# Разворачиваем поток изменений bronze в версионные строки: valid_from/valid_to, #}
-{# is_current. Наблюдения сохраняет bronze; эта проекция полностью пересчитывается. #}
+{# Разворачиваем поток изменений клиента в версионные строки: valid_from/valid_to, #}
+{# is_current. Наблюдения сохраняет obs_in_erp__customers; эта проекция полностью пересчитывается. #}
 {#  #}
 {# Две чистки потока: #}
 {# 1) последнее наблюдение (customer_id, день updated_at) — страховка от перезаливов окна; #}
@@ -25,7 +25,7 @@ with deduped as (
             partition by customer_id, cast(updated_at as date)
             order by updated_at desc, _loaded_at desc
         ) as rn
-    from {{ ref('raw_erp__customers') }}
+    from {{ ref('obs_in_erp__customers') }}
 ),
 
 real_changes as (

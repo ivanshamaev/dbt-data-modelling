@@ -15,6 +15,6 @@ select
     product_id,
     qty_on_hand,
     qty_reserved,
-    {{ bronze_tech('erp', 'snap_date') }}
+    {{ ingest_metadata('erp', 'snap_date') }}
 from {{ source('erp_pg', 'inventory') }}
-{{ bronze_lookback('snap_date') }}
+{{ ingest_lookback('snap_date') }}

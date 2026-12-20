@@ -18,9 +18,9 @@ with incoming as (
         is_active,
         launched_at,
         updated_at,
-        {{ bronze_tech('erp', 'updated_at') }}
+        {{ ingest_metadata('erp', 'updated_at') }}
     from {{ source('erp_pg', 'products') }}
-    {{ bronze_lookback('updated_at') }}
+    {{ ingest_lookback('updated_at') }}
 )
 
 select
@@ -37,7 +37,7 @@ select
     s._source,
     s._ingest_date
 from incoming s
-{{ bronze_new_versions([
+{{ exclude_seen_versions([
     'product_id',
     'sku',
     'category_id',

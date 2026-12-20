@@ -1,0 +1,18 @@
+# Скопируйте в docker-compose.override.yml на VPS до первого запуска.
+# scripts/catalogs.sh использует REST Lakekeeper с самого хоста.
+services:
+  postgres:
+    ports: !reset []
+  lakekeeper:
+    ports: !override ["127.0.0.1:8181:8181"]
+  rustfs:
+    ports: !reset []
+  starrocks:
+    ports: !reset []
+    volumes: !override
+      - sr_fe_meta:/data/deploy/starrocks/fe/meta
+      - sr_be_storage:/data/deploy/starrocks/be/storage
+
+volumes:
+  sr_fe_meta:
+  sr_be_storage:

@@ -11,14 +11,14 @@
 -- L5.2 · s_customer_erp: история атрибутов клиента (№1), insert-only.
 --
 -- РЕАЛИЗОВАННАЯ ЗАГРУЗКА СПУТНИКА:
---   1) читаем ПОТОК bronze (не staging-снимок!) — «сырые» состояния по updated_at;
+--   1) читаем историю изменений своего контура — «сырые» состояния по updated_at;
 --   2) hash_diff по атрибутам: бамп updated_at БЕЗ смены хешируемых атрибутов
 --      НЕ создаёт версию — сравнением отпечатка с lag();
 --   3) append-only: в {{ this }} уходит только то, чего ещё нет (анти-join
 --      по (hk, hash_diff, effective_from, load_ts)) — H3: unique_key в external не работает,
 --      дедупликация строго SQL-side; повторный build без новых данных = 0 строк.
 --
--- Времена: load_ts — первая доставка наблюдения в bronze; load_date —
+-- Времена: load_ts — первая доставка наблюдения в локальной истории; load_date —
 -- дата этой доставки для партиционирования; effective_from — бизнес-день.
 with stream as (
     select
@@ -32,7 +32,7 @@ with stream as (
         deleted_at,
         cast(updated_at as date)                                                      as effective_from,
         _loaded_at
-    from {{ ref('raw_erp__customers') }}
+    from {{ ref('obs_dv_erp__customers') }}
 ),
 
 dedup as (

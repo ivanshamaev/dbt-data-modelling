@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: obs_dv_crm__promotions
+    data_tests:
+      - observed_once:
+          arguments:
+            stage: ref('stg_dv_crm__promotions')
+            entity: crm__promotions
+  - name: obs_dv_erp__customers
+    data_tests:
+      - observed_once:
+          arguments:
+            stage: ref('stg_dv_erp__customers')
+            entity: erp__customers
+  - name: obs_dv_erp__orders
+    data_tests:
+      - observed_once:
+          arguments:
+            stage: ref('stg_dv_erp__orders')
+            entity: erp__orders
+  - name: obs_dv_erp__products
+    data_tests:
+      - observed_once:
+          arguments:
+            stage: ref('stg_dv_erp__products')
+            entity: erp__products

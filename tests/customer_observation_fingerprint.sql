@@ -1,7 +1,7 @@
 -- Полный отсортированный набор наблюдений клиента и его сегмента; stdout хешируется SHA-256.
-SELECT 'raw' AS layer,customer_id,segment,cast(updated_at AS varchar) AS valid_time,
+SELECT 'inmon' AS layer,customer_id,segment,cast(updated_at AS varchar) AS valid_time,
        cast(_loaded_at AS varchar) AS first_seen,'' AS superseded
-FROM iceberg.bronze.raw_erp__customers
+FROM iceberg.inmon_stage.obs_in_erp__customers
 UNION ALL
 SELECT 'brz',customer_id,segment,cast(updated_at AS varchar),cast(_loaded_at AS varchar),''
 FROM iceberg.med_bronze.brz_erp__customers

@@ -1,6 +1,6 @@
 -- Состояние после фазы 02: ручные ожидания для истории, не только итоговых витрин.
-SELECT 'bronze_customer_observations' AS check_name, count(*) AS actual, 3 AS expected
-FROM iceberg.PREFIXbronze.raw_erp__customers WHERE customer_id=1
+SELECT 'inmon_customer_observations' AS check_name, count(*) AS actual, 3 AS expected
+FROM iceberg.PREFIXinmon_stage.obs_in_erp__customers WHERE customer_id=1
 UNION ALL
 SELECT 'inmon_customer_days', count(*), 2
 FROM iceberg.PREFIXinmon_core.int_customer_attributes WHERE customer_id=1
@@ -54,5 +54,5 @@ FROM iceberg.PREFIXanchor_core.attr_customer_segment a
 INNER JOIN iceberg.PREFIXanchor_core.knot_segment k ON k.knot_id=a.value
 WHERE customer_id=1 AND k.value='premium' AND valid_from='2026-10-31' AND superseded_time IS NULL
 UNION ALL
-SELECT 'partial_returns_qty', sum(qty), 2 FROM iceberg.PREFIXbronze.raw_erp__returns WHERE order_line_id=201
+SELECT 'partial_returns_qty', sum(qty), 2 FROM iceberg.PREFIXinmon_stage.stg_in_erp__returns WHERE order_line_id=201
 ORDER BY 1;

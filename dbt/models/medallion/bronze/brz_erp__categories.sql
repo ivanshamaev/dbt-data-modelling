@@ -11,5 +11,5 @@ select
     category_id,
     parent_category_id,
     name,
-    {{ bronze_tech('erp', 'now()') }}
+    {{ ingest_metadata('erp', 'now()') }}
 from {{ source('erp_pg', 'categories') }}

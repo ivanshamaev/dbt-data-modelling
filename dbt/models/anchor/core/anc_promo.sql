@@ -8,5 +8,5 @@
 select
     promo_id,
     min(_loaded_at) as insert_time
-from {{ ref('raw_crm__promotions') }}
+from {{ ref('obs_anc_crm__promotions') }}
 group by 1;

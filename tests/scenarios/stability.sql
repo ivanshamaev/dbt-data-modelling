@@ -1,16 +1,36 @@
-SELECT 'raw_crm__promotions' AS model,cast(promo_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXbronze.raw_crm__promotions
+SELECT 'obs_anc_crm__promotions' AS model,cast(promo_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXanchor_stage.obs_anc_crm__promotions
 UNION ALL
-SELECT 'raw_erp__customers' AS model,cast(customer_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXbronze.raw_erp__customers
+SELECT 'obs_anc_erp__customers' AS model,cast(customer_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXanchor_stage.obs_anc_erp__customers
 UNION ALL
-SELECT 'raw_erp__order_lines' AS model,cast(order_line_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXbronze.raw_erp__order_lines
+SELECT 'obs_anc_erp__order_lines' AS model,cast(order_line_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXanchor_stage.obs_anc_erp__order_lines
 UNION ALL
-SELECT 'raw_erp__orders' AS model,cast(order_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXbronze.raw_erp__orders
+SELECT 'obs_anc_erp__orders' AS model,cast(order_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXanchor_stage.obs_anc_erp__orders
 UNION ALL
-SELECT 'raw_erp__payments' AS model,cast(payment_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXbronze.raw_erp__payments
+SELECT 'obs_anc_erp__products' AS model,cast(product_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXanchor_stage.obs_anc_erp__products
 UNION ALL
-SELECT 'raw_erp__products' AS model,cast(product_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXbronze.raw_erp__products
+SELECT 'obs_dv_crm__promotions' AS model,cast(promo_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXvault_stage.obs_dv_crm__promotions
 UNION ALL
-SELECT 'raw_erp__stores' AS model,cast(store_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXbronze.raw_erp__stores
+SELECT 'obs_dv_erp__customers' AS model,cast(customer_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXvault_stage.obs_dv_erp__customers
+UNION ALL
+SELECT 'obs_dv_erp__orders' AS model,cast(order_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXvault_stage.obs_dv_erp__orders
+UNION ALL
+SELECT 'obs_dv_erp__products' AS model,cast(product_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXvault_stage.obs_dv_erp__products
+UNION ALL
+SELECT 'obs_in_erp__customers' AS model,cast(customer_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXinmon_stage.obs_in_erp__customers
+UNION ALL
+SELECT 'obs_in_erp__order_lines' AS model,cast(order_line_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXinmon_stage.obs_in_erp__order_lines
+UNION ALL
+SELECT 'obs_in_erp__orders' AS model,cast(order_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXinmon_stage.obs_in_erp__orders
+UNION ALL
+SELECT 'obs_in_erp__payments' AS model,cast(payment_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXinmon_stage.obs_in_erp__payments
+UNION ALL
+SELECT 'obs_in_erp__products' AS model,cast(product_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXinmon_stage.obs_in_erp__products
+UNION ALL
+SELECT 'obs_kim_crm__promotions' AS model,cast(promo_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXkimball_stage.obs_kim_crm__promotions
+UNION ALL
+SELECT 'obs_kim_erp__customers' AS model,cast(customer_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXkimball_stage.obs_kim_erp__customers
+UNION ALL
+SELECT 'obs_kim_erp__products' AS model,cast(product_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXkimball_stage.obs_kim_erp__products
 UNION ALL
 SELECT 'brz_crm__promotions' AS model,cast(promo_id AS varchar) AS entity_id,cast(updated_at AS varchar) AS valid_time,'' AS value,cast(_loaded_at AS varchar) AS insert_time,'' AS superseded_time FROM iceberg.PREFIXmed_bronze.brz_crm__promotions
 UNION ALL

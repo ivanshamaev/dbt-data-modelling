@@ -3,6 +3,6 @@
 select
     cast(order_ts as date) as order_date,
     count(distinct order_id) as n
-from {{ ref('raw_erp__orders') }}
+from {{ ref('brz_erp__orders') }}
 group by 1
 having count(distinct order_id) < 5 or count(distinct order_id) > 2000

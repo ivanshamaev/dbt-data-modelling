@@ -9,7 +9,7 @@
 -- После расширения домена все зависимые атрибуты пересобираются вместе с knot.
 with stream as (
     select distinct status as value
-    from {{ ref('raw_erp__orders') }}
+    from {{ ref('obs_anc_erp__orders') }}
 )
 
 select

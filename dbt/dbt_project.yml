@@ -1,6 +1,6 @@
 # Слои, теги и контуры методологий (план guide/cource-improve, Stage 2):
 # каждый контур изолирован — staging → ядро → витрины внутри models/<contour>/.
-# Общий только bronze (методологически нейтральный инжест) и sources.yml.
+# Общие источники PostgreSQL описаны в sources.yml.
 name: retailco
 version: "4.0.0"
 config-version: 2
@@ -23,9 +23,6 @@ models:
     # L28: view в external-каталогах не поддерживают ALTER (rename-путь view-
     # materialization падает «ICEBERG_VIEW doesn't support [ALTER]») — CREATE OR REPLACE
     +on_view_exists: replace
-    bronze:
-      # инжест — осознанное расширение канона (план §7): инжест-инструментов в стеке нет
-      +tags: ["bronze"]
     inmon:
       +tags: ["inmon"]
     kimball:
@@ -41,7 +38,3 @@ models:
         +tags: ["medallion", "med_silver"]
       gold:
         +tags: ["medallion", "med_gold"]
-
-snapshots:
-  retailco:
-    +tags: ["gold"]

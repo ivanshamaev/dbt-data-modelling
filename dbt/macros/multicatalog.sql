@@ -1,17 +1,17 @@
 {# ============================================================================
  # КАНОНИЧЕСКИЙ ПАТТЕРН dbt-starrocks 1.12.x для multi-catalog (находка L18):
  #
- # Проблема: config(catalog='iceberg', database='bronze') работает для DDL
+ # Проблема: config(catalog='iceberg', database='med_bronze') работает для DDL
  # САМОЙ модели, но ref()/тесты резолвят отношение через manifest, где
  # starrocks__generate_database_name всегда возвращает None → ref уходит в
  # profile-схему (`analytics`.`tbl`) → "Unknown table".
  #
  # Решение адаптера (заложено в relation.py: quoted() расщепляет точки):
  # ВНЕШНИЙ путь кодируется в CUSTOM SCHEMA модели как 'catalog.database':
- #   bronze    → schema='iceberg.bronze'
+ #   med_bronze → schema='iceberg.med_bronze'
  #   silver-слои аналогично; gold без custom schema → profile (internal).
  # dbt core по умолчанию склеивает custom schema с target.schema
- # (analytics_iceberg.bronze) — поэтому passthrough-оверрайд ниже.
+ # (analytics_iceberg.med_bronze) — поэтому passthrough-оверрайд ниже.
  # Базы во внешнем каталоге преждесозданы (sql/02_catalogs.sql, L17) —
  # CREATE SCHEMA для точечных имён не требуется (см. starrocks__create_schema
  # override в этом же файле).
@@ -32,7 +32,7 @@
 
 
 {# Для dotted-схем (внешние каталоги) dbt вызывает create_schema перед
-   материализацией; CREATE DATABASE `iceberg`.`bronze` из session-каталога —
+   материализацией; CREATE DATABASE `iceberg`.`med_bronze` из session-каталога —
    невалидно. Для internal: StarRocks не знает IF NOT EXISTS (L20), а run_query
    guard ненадёжен при параллельных threads → ВСЕ базы преждесоздаются
    (02_catalogs.sql + catalogs.sh), create_schema = no-op. #}

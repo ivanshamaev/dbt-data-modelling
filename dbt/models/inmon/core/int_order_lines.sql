@@ -20,7 +20,7 @@ with deduped as (
             partition by order_line_id, updated_at
             order by _loaded_at desc
         ) as rn
-    from {{ ref('raw_erp__order_lines') }}
+    from {{ ref('obs_in_erp__order_lines') }}
 ),
 
 real_changes as (

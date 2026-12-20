@@ -44,7 +44,7 @@ for phase in 00 01 02 03; do
     fi
 done
 echo '==> Перезалив старого дня через штатный скрипт'
-DAY=2026-10-10 ONLY=raw_erp__orders DBT_CONTEXT="$CONTEXT" DBT_EXCLUDE="bronze_orders_daily_volume_bounds bronze_inventory_daily_volume_bounds" bash scripts/reload_day.sh > "$OUT/reload.log" 2>&1
+DAY=2026-10-10 ONLY=erp__orders DBT_CONTEXT="$CONTEXT" DBT_EXCLUDE="bronze_orders_daily_volume_bounds bronze_inventory_daily_volume_bounds" bash scripts/reload_day.sh > "$OUT/reload.log" 2>&1
 verify 03 reload
 echo '==> Категория товара на день позднего снимка остатков'
 "${PG[@]}" < tests/scenarios/04-inventory.sql > "$OUT/inventory-source.log"

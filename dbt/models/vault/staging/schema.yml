@@ -15,7 +15,7 @@ version: 2
 models:
   - name: stg_dv_erp__customers
     description: >
-      Актуальное состояние клиентов ERP (дедуп bronze-истории) + durable SK
+      Актуальное состояние клиентов ERP из PostgreSQL + durable SK
       (customer_key, customer_sk_v строки SCD2-версии). Удалённые остаются
       с is_deleted — исключение из метрик делают витрины.
     columns:
@@ -29,7 +29,8 @@ models:
         data_tests:
           - not_null
           - accepted_values:
-              values: ['standard', 'premium', 'vip']
+              arguments:
+                values: ['standard', 'premium', 'vip']
       - name: city
         data_tests: [not_null]
       - name: registered_at
@@ -45,8 +46,9 @@ models:
       - name: parent_category_id
         data_tests:
           - relationships:
-              to: ref('stg_dv_erp__categories')
-              field: category_id
+              arguments:
+                to: ref('stg_dv_erp__categories')
+                field: category_id
 
   - name: stg_dv_erp__products
     description: Актуальные товары; category_id меняется (паттерн №5) — историю держит dim/vault.
@@ -59,8 +61,9 @@ models:
         data_tests:
           - not_null
           - relationships:
-              to: ref('stg_dv_erp__categories')
-              field: category_id
+              arguments:
+                to: ref('stg_dv_erp__categories')
+                field: category_id
       - name: list_price
         data_tests: [not_null]
 
@@ -74,7 +77,8 @@ models:
       - name: format
         data_tests:
           - accepted_values:
-              values: ['mall', 'street', 'online']
+              arguments:
+                values: ['mall', 'street', 'online']
 
   - name: stg_dv_erp__orders
     description: >
@@ -90,22 +94,26 @@ models:
       - name: channel
         data_tests:
           - accepted_values:
-              values: ['shop', 'web', 'app']
+              arguments:
+                values: ['shop', 'web', 'app']
       - name: status
         data_tests:
           - not_null
           - accepted_values:
-              values: ['created', 'paid', 'shipped', 'delivered', 'cancelled', 'returned']
+              arguments:
+                values: ['created', 'paid', 'shipped', 'delivered', 'cancelled', 'returned']
       - name: customer_id
         data_tests:
           - relationships:
-              to: ref('stg_dv_erp__customers')
-              field: customer_id
+              arguments:
+                to: ref('stg_dv_erp__customers')
+                field: customer_id
       - name: store_id
         data_tests:
           - relationships:
-              to: ref('stg_dv_erp__stores')
-              field: store_id
+              arguments:
+                to: ref('stg_dv_erp__stores')
+                field: store_id
       - name: order_ts
         data_tests: [not_null]
 
@@ -119,13 +127,15 @@ models:
       - name: order_id
         data_tests:
           - relationships:
-              to: ref('stg_dv_erp__orders')
-              field: order_id
+              arguments:
+                to: ref('stg_dv_erp__orders')
+                field: order_id
       - name: product_id
         data_tests:
           - relationships:
-              to: ref('stg_dv_erp__products')
-              field: product_id
+              arguments:
+                to: ref('stg_dv_erp__products')
+                field: product_id
       - name: qty
         data_tests: [not_null]
 
@@ -137,16 +147,19 @@ models:
       - name: order_id
         data_tests:
           - relationships:
-              to: ref('stg_dv_erp__orders')
-              field: order_id
+              arguments:
+                to: ref('stg_dv_erp__orders')
+                field: order_id
       - name: method
         data_tests:
           - accepted_values:
-              values: ['card', 'cash', 'online', 'gift']
+              arguments:
+                values: ['card', 'cash', 'online', 'gift']
       - name: status
         data_tests:
           - accepted_values:
-              values: ['authorized', 'captured', 'partially_refunded', 'refunded']
+              arguments:
+                values: ['authorized', 'captured', 'partially_refunded', 'refunded']
       - name: refunded_amount
         description: Накопленная сумма возврата денег в рублях.
         data_tests: [not_null]
@@ -159,8 +172,9 @@ models:
       - name: order_line_id
         data_tests:
           - relationships:
-              to: ref('stg_dv_erp__order_lines')
-              field: order_line_id
+              arguments:
+                to: ref('stg_dv_erp__order_lines')
+                field: order_line_id
       - name: return_ts
         data_tests: [not_null]
 
@@ -170,20 +184,23 @@ models:
       «дыры» ассортиментной матрицы сохраняются (KPI №9).
     data_tests:
       - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [snap_date, store_id, product_id]
+          arguments:
+            combination_of_columns: [snap_date, store_id, product_id]
     columns:
       - name: snap_date
         data_tests: [not_null]
       - name: store_id
         data_tests:
           - relationships:
-              to: ref('stg_dv_erp__stores')
-              field: store_id
+              arguments:
+                to: ref('stg_dv_erp__stores')
+                field: store_id
       - name: product_id
         data_tests:
           - relationships:
-              to: ref('stg_dv_erp__products')
-              field: product_id
+              arguments:
+                to: ref('stg_dv_erp__products')
+                field: product_id
 
   - name: stg_dv_crm__promotions
     description: Актуальные промо-акции CRM (ретро-коррекции №3) + promo_key.
@@ -195,11 +212,13 @@ models:
       - name: mechanics
         data_tests:
           - accepted_values:
-              values: ['percent', 'fixed', 'bundle']
+              arguments:
+                values: ['percent', 'fixed', 'bundle']
       - name: status
         data_tests:
           - accepted_values:
-              values: ['planned', 'active', 'closed']
+              arguments:
+                values: ['planned', 'active', 'closed']
 
   - name: stg_dv_crm__promo_participation
     description: >
@@ -212,7 +231,8 @@ models:
       - name: promo_id
         data_tests:
           - relationships:
-              to: ref('stg_dv_crm__promotions')
-              field: promo_id
+              arguments:
+                to: ref('stg_dv_crm__promotions')
+                field: promo_id
       - name: sync_ts
         data_tests: [not_null]

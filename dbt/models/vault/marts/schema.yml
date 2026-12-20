@@ -12,7 +12,8 @@ models:
       Каноническая витрина vault: продажи день × канал из Raw Vault + Business Vault.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [sales_date, channel]
+          arguments:
+            combination_of_columns: [sales_date, channel]
     columns:
       - name: sales_date
         data_tests: [not_null]
@@ -20,7 +21,8 @@ models:
         data_tests:
           - not_null
           - accepted_values:
-              values: ['shop', 'web', 'app']
+              arguments:
+                values: ['shop', 'web', 'app']
       - name: orders_cnt
         data_tests: [not_null]
       - name: revenue_amt
@@ -34,7 +36,8 @@ models:
         data_tests:
           - not_null
           - accepted_values:
-              values: ['standard', 'premium', 'vip']
+              arguments:
+                values: ['standard', 'premium', 'vip']
       - name: ltv_amt
         data_tests: [not_null]
 
@@ -43,12 +46,14 @@ models:
       Каноническая витрина vault: промо против organic (свертка im_promo до зерна каталога).
     data_tests:
       - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [order_type]
+          arguments:
+            combination_of_columns: [order_type]
     columns:
       - name: order_type
         data_tests:
           - accepted_values:
-              values: ['promo', 'organic']
+              arguments:
+                values: ['promo', 'organic']
       - name: revenue_amt
         data_tests: [not_null]
 
@@ -57,9 +62,11 @@ models:
       Расширенная витрина промо (механика × тип заказа): выручка, заказы, AOV из l_order_promo.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [mechanics, order_type]
+          arguments:
+            combination_of_columns: [mechanics, order_type]
     columns:
       - name: order_type
         data_tests:
           - accepted_values:
-              values: ['promo', 'organic']
+              arguments:
+                values: ['promo', 'organic']

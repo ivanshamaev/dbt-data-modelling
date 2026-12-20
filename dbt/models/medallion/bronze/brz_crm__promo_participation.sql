@@ -17,6 +17,6 @@ select
     order_no,
     attached_at,
     sync_ts,
-    {{ bronze_tech('crm', 'sync_ts') }}
+    {{ ingest_metadata('crm', 'sync_ts') }}
 from {{ source('crm_pg', 'promo_participation') }}
-{{ bronze_lookback('sync_ts') }}
+{{ ingest_lookback('sync_ts') }}

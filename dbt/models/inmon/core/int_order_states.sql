@@ -5,7 +5,7 @@
 
 {# L4.1 · история состояний заказа (паттерны №2 и №3): статусный трек #}
 {# created→paid→shipped→delivered (+ cancelled/returned) и версии total_amount. #}
-{# Каждая bronze-версия = снимок мутирующих полей на момент updated_at; #}
+{# Каждая сохранённая версия = снимок мутирующих полей на момент updated_at; #}
 {# KPI №4 (время между этапами) отвечает прямо отсюда — таймстемпы этапов #}
 {# проставляются в момент перехода. #}
 with deduped as (
@@ -22,7 +22,7 @@ with deduped as (
             partition by order_id, updated_at
             order by _loaded_at desc
         ) as rn
-    from {{ ref('raw_erp__orders') }}
+    from {{ ref('obs_in_erp__orders') }}
 ),
 
 real_changes as (

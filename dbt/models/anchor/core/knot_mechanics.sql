@@ -9,7 +9,7 @@
 -- После расширения домена все зависимые атрибуты пересобираются вместе с knot.
 with stream as (
     select distinct mechanics as value
-    from {{ ref('raw_crm__promotions') }}
+    from {{ ref('obs_anc_crm__promotions') }}
 )
 
 select

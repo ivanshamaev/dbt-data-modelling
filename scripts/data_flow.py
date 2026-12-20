@@ -19,8 +19,8 @@ COPPER, GOLD, DBT = "#ba5514", "#986400", "#e6553b"
 # Each row represents a separate dbt branch, not a sequence of methodologies.
 # Folder, title, transformation, vertical centre in Graphviz points.
 BRANCHES = [
-    ("inmon", "Inmon", "Staging → 3НФ", 342),
-    ("kimball", "Kimball", "Staging → Звезда", 420),
+    ("inmon", "Inmon", "3НФ · int_*", 342),
+    ("kimball", "Kimball", "Звезда · dim_* · fact_*", 420),
     ("vault", "Data Vault", "Hub · Link · Satellite", 508),
     ("anchor", "Anchor", "6НФ → latest_anc_*", 596),
     ("medallion", "Medallion", "Silver · slv_*", 674),
@@ -124,28 +124,23 @@ def draw():
     warehouse = box("StarRocks", 764, 516, 832, 544, MUTED, solid=True)
     label("dwh", 1060, 223, "Хранилище данных", 21, TEAL, True, 250)
     arrow(dbt, warehouse, (748, 150), (748, 244), color=DBT, style="dashed")
-    label("bronze", 462, 275, "Bronze", 25, COPPER, True)
+    label("input", 462, 275, "Загрузка", 25, COPPER, True)
     label("transform", 745, 275, "Ядро / Silver", 24, MUTED, True, 225)
     label("marts", 1039, 275, "Витрины / Gold", 24, GOLD, True, 240)
     for x in (595, 891):
         picture(f"dbt_{x}", x, 275, 36, 36, Dbt)
 
-    common = box("bronze_shared", 461, 469, 178, 102, "#cf783d", title="bronze",
-                 lines=(f"{len(models('bronze'))} моделей raw_*", "4 контура"), ink=COPPER)
-    med = box("med_bronze", 461, 674, 178, 68, "#cf783d", title="med_bronze",
-              lines=(f"{len(models('medallion/bronze'))} моделей brz_*",), ink=COPPER)
-    arrow(jdbc, common, (306, 469), (372, 469))
-    arrow(jdbc, med, (306, 674), (372, 674))
-
     for name, title, detail, y in BRANCHES:
+        layer = "bronze" if name == "medallion" else "staging"
+        schema = "med_bronze" if name == "medallion" else name + "_stage"
+        entry = box(schema, 461, y, 178, 64, "#cf783d", title=schema,
+                    lines=(f"{len(models(f'{name}/{layer}'))} источников",), ink=COPPER)
+        arrow(jdbc, entry, (306, y), (372, y))
         core = box(name, 745, y, 222, 64, title=title, lines=(detail,))
         views = outputs[name]
         mart = box(name + "_marts", 1039, y, 242, 20 * len(views) + 8,
                    "#d4a632", lines=views, ink="#775100")
-        if name == "medallion":
-            arrow(med, core, (550, y), (634, y))
-        else:
-            arrow(common, core, (550, 469), (592, 469), (592, y), (634, y))
+        arrow(entry, core, (550, y), (634, y))
         arrow(core, mart, (856, y), (918, y))
     picture("engine", 580, 749, 253, 56, "starrocks")
     label("native", 919, 737, "default_catalog.analytics", 19, TEAL, True, 302)

@@ -194,7 +194,7 @@
       ) -%}
     {%- endif -%}
 
-    {#- L28: dotted-схема ('iceberg.bronze') с database=None — тоже внешний
+    {#- L28: dotted-схема ('iceberg.med_bronze') с database=None — тоже внешний
         каталог; temp-таблицы для него не создаём вообще. Профильный catalog
         (iceberg_gold) — внешний тем же образом (L38). -#}
     {%- set tgt_catalog_inc = config.get('catalog', target.catalog) -%}

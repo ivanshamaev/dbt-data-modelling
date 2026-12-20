@@ -26,12 +26,14 @@ models:
       - name: segment
         data_tests:
           - accepted_values:
-              values: ['standard', 'premium', 'vip']
+              arguments:
+                values: ['standard', 'premium', 'vip']
       - name: valid_from
         data_tests: [not_null]
     data_tests:
       - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [customer_key, valid_from]
+          arguments:
+            combination_of_columns: [customer_key, valid_from]
 
   - name: dim_date
     description: Календарь 2023-01-01 … current_date+1год (PK date_day).
@@ -51,7 +53,8 @@ models:
       - name: format
         data_tests:
           - accepted_values:
-              values: ['mall', 'street', 'online']
+              arguments:
+                values: ['mall', 'street', 'online']
 
   - name: dim_product
     description: >
@@ -68,13 +71,15 @@ models:
       - name: category_id
         data_tests:
           - relationships:
-              to: ref('stg_kim_erp__categories')
-              field: category_id
+              arguments:
+                to: ref('stg_kim_erp__categories')
+                field: category_id
       - name: category_l3
         data_tests: [not_null]
     data_tests:
       - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [product_key, valid_from]
+          arguments:
+            combination_of_columns: [product_key, valid_from]
 
   - name: dim_promo
     description: Промо CRM со SCD2 (ретро-коррекции №3 из второго источника); promo_id НЕ уникален — версии!
@@ -86,11 +91,13 @@ models:
       - name: mechanics
         data_tests:
           - accepted_values:
-              values: ['percent', 'fixed', 'bundle']
+              arguments:
+                values: ['percent', 'fixed', 'bundle']
       - name: status
         data_tests:
           - accepted_values:
-              values: ['planned', 'active', 'closed']
+              arguments:
+                values: ['planned', 'active', 'closed']
 
   - name: vw_dim_order_date
     description: 'Role-playing: дата заказа.'
@@ -114,19 +121,22 @@ models:
         data_tests:
           - not_null
           - relationships:
-              to: ref('dim_customer')
-              field: customer_sk_v
+              arguments:
+                to: ref('dim_customer')
+                field: customer_sk_v
       - name: product_sk_v
         data_tests:
           - not_null
           - relationships:
-              to: ref('dim_product')
-              field: product_sk_v
+              arguments:
+                to: ref('dim_product')
+                field: product_sk_v
       - name: store_key
         data_tests:
           - relationships:
-              to: ref('dim_store')
-              field: store_key
+              arguments:
+                to: ref('dim_store')
+                field: store_key
       - name: line_amount
         data_tests: [not_null]
       - name: order_date
@@ -142,11 +152,13 @@ models:
       - name: method
         data_tests:
           - accepted_values:
-              values: ['card', 'cash', 'online', 'gift']
+              arguments:
+                values: ['card', 'cash', 'online', 'gift']
       - name: payment_status
         data_tests:
           - accepted_values:
-              values: ['authorized', 'captured', 'partially_refunded', 'refunded']
+              arguments:
+                values: ['authorized', 'captured', 'partially_refunded', 'refunded']
       - name: refunded_amount
         description: Накопленная сумма возврата денег в рублях.
         data_tests: [not_null]
@@ -166,8 +178,9 @@ models:
       - name: product_sk_v
         data_tests:
           - relationships:
-              to: ref('dim_product')
-              field: product_sk_v
+              arguments:
+                to: ref('dim_product')
+                field: product_sk_v
       - name: return_qty
         data_tests: [not_null]
 
@@ -177,7 +190,8 @@ models:
       внутри дня). «Дыры» матрицы ассортимента — фича (KPI №9).
     data_tests:
       - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [snap_date, store_id, product_id]
+          arguments:
+            combination_of_columns: [snap_date, store_id, product_id]
     columns:
       - name: snap_date
         data_tests: [not_null]
@@ -194,7 +208,8 @@ models:
       - name: current_status
         data_tests:
           - accepted_values:
-              values: ['created', 'paid', 'shipped', 'delivered', 'cancelled', 'returned']
+              arguments:
+                values: ['created', 'paid', 'shipped', 'delivered', 'cancelled', 'returned']
 
   - name: fact_assortment_coverage
     description: Factless факт «ассортиментное покрытие» (SKU × магазин × день) — view над inventory.
@@ -209,13 +224,15 @@ models:
       - name: segment
         data_tests:
           - accepted_values:
-              values: ['standard', 'premium', 'vip']
+              arguments:
+                values: ['standard', 'premium', 'vip']
 
   - name: agg_sales_daily
     description: Инкрементальная витрина KPI №12 (вчера против недели назад), окно 3 дня.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [sales_date, store_key, channel]
+          arguments:
+            combination_of_columns: [sales_date, store_key, channel]
     columns:
       - name: revenue_amt
         data_tests: [not_null]

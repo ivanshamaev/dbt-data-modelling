@@ -1,0 +1,17 @@
+check_name	actual	expected
+anchor_original_still_known	1	1
+anchor_premium_current_belief	1	1
+anchor_vip_previous_belief	1	1
+inmon_current_premium	1	1
+inmon_customer_days	2	2
+inmon_customer_observations	3	3
+partial_returns_qty	2	2
+pit_days	180	180
+pit_horizon	179	179
+pit_last_day	2	2
+pit_resolved_pointers	360	360
+pit_rows	360	360
+vault_aba_amounts	88000	88000
+vault_aba_load_times	3	3
+vault_aba_rows	3	3
+vault_aba_same_business_day	1	1

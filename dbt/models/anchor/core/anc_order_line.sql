@@ -8,5 +8,5 @@
 select
     order_line_id,
     min(_loaded_at) as insert_time
-from {{ ref('raw_erp__order_lines') }}
+from {{ ref('obs_anc_erp__order_lines') }}
 group by 1;

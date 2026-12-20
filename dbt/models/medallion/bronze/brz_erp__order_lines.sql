@@ -20,9 +20,9 @@ with incoming as (
         discount_pct,
         line_amount,
         updated_at,
-        {{ bronze_tech('erp', 'updated_at') }}
+        {{ ingest_metadata('erp', 'updated_at') }}
     from {{ source('erp_pg', 'order_lines') }}
-    {{ bronze_lookback('updated_at') }}
+    {{ ingest_lookback('updated_at') }}
 )
 
 select
@@ -39,7 +39,7 @@ select
     s._source,
     s._ingest_date
 from incoming s
-{{ bronze_new_versions([
+{{ exclude_seen_versions([
     'order_line_id',
     'order_id',
     'product_id',

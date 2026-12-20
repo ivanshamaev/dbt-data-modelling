@@ -7,7 +7,7 @@
 ) }}
 
 -- L4.3 · инвентарь: periodic snapshot — полный дневной поток (33M строк
--- истории), дедупа нет: PK (snap_date, store_id, product_id) уникален в bronze
+-- истории), дедупа нет: PK (snap_date, store_id, product_id) уникален в PostgreSQL
 -- по построению. Инкремент по дням; «дыры» матрицы ассортимента сохраняются —
 -- это учебный материал KPI №9, а не баг.
 select
@@ -16,9 +16,6 @@ select
     product_id,
     qty_on_hand,
     qty_reserved,
-    _batch_id,
-    _loaded_at,
-    _source,
-    _ingest_date
-from {{ ref('raw_erp__inventory') }}
-{{ bronze_lookback('_ingest_date', 3) }}
+    {{ ingest_metadata('erp', 'snap_date') }}
+from {{ source('erp_pg', 'inventory') }}
+{{ ingest_lookback('snap_date') }}

@@ -23,7 +23,7 @@ with stream as (
         category_id,
         cast(updated_at as date)     as effective_from,
         _loaded_at
-    from {{ ref('raw_erp__products') }}
+    from {{ ref('obs_dv_erp__products') }}
 ),
 
 dedup as (

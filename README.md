@@ -14,9 +14,11 @@ dbt-модели RetailCo (пять контуров методологий) и 
 
 ## Поток данных от генератора до витрин
 
-[![Архитектура RetailCo. Генератор PostgreSQL наполняет ERP и CRM, StarRocks читает их через JDBC, а dbt строит 16 витрин в пяти контурах](docs/data-flow.svg)](docs/data-flow.svg)
+Схемы контуров · [Inmon](#inmon) · [Kimball](#kimball) · [Data Vault](#data-vault) · [Anchor](#anchor) · [Medallion](#medallion)
 
-[Открыть SVG в полном размере](docs/data-flow.svg) · [Код диаграммы](scripts/data_flow.py) · [Источники dbt](dbt/models/sources.yml) · [Каталоги StarRocks](sql/02_catalogs.sql)
+[![Потоки данных RetailCo из PostgreSQL через StarRocks к 16 витринам Inmon, Kimball, Data Vault, Anchor и Medallion](docs/data-flow.png)](docs/data-flow.png)
+
+[Открыть PNG в полном размере](docs/data-flow.png) · [Код диаграммы](scripts/data_flow.py) · [Источники dbt](dbt/models/sources.yml) · [Каталоги StarRocks](sql/02_catalogs.sql)
 
 [Генератор](sql/01_generator.sql) создаёт историю в PostgreSQL через `meta.seed_history()`.
 Каждый вызов `meta.simulate_day()` добавляет один день. При `dbt build` адаптер
@@ -36,41 +38,110 @@ Lakekeeper по REST и к файлам в RustFS по S3. Звезда и ви�
 <details>
 <summary>Как связаны слои dbt в каждом контуре</summary>
 
-Inmon, Kimball, Data Vault и Anchor используют общий слой `iceberg.bronze`
-из 11 моделей `raw_*`. Medallion независимо читает те же источники в
-`iceberg.med_bronze` через 11 моделей `brz_*`.
+Каждый из пяти контуров самостоятельно читает 11 таблиц PostgreSQL через
+`source('erp_pg', …)` и `source('crm_pg', …)`. Запуск любого контура на пустом
+стенде требует только источников и каталогов. В Inmon, Kimball, Data Vault
+и Anchor входом служат модели `stg_*`. В Medallion это модели `brz_*`.
 
 | Контур | Подготовка данных | Ядро или Silver | Схема витрин |
 | --- | --- | --- | --- |
 | [Inmon](dbt/models/inmon) | `inmon_stage` | `inmon_core` · 3НФ | `inmon_marts` |
 | [Kimball](dbt/models/kimball) | `kimball_stage`, включая историю | `analytics` · измерения и факты | `analytics` |
 | [Data Vault](dbt/models/vault) | `vault_stage` | `vault_core` · Hub, Link, Satellite, PIT и Bridge | `vault_marts` |
-| [Anchor](dbt/models/anchor) | Ядро читает Bronze напрямую | `anchor_core` · 6НФ и последние состояния | `anchor_marts` |
+| [Anchor](dbt/models/anchor) | `anchor_stage` | `anchor_core` · 6НФ и последние состояния | `anchor_marts` |
 | [Medallion](dbt/models/medallion) | `med_bronze` | `med_silver` · сущности и версии | `med_gold` |
 
-Часть моделей ядер Inmon, Kimball и Data Vault читает Bronze напрямую.
-Витрина `dm_promo_effect` также использует данные из `inmon_stage`.
-В Anchor слой `anchor_stage` строится отдельно и не участвует в расчёте витрин.
+В PostgreSQL хранится последнее состояние изменяемых строк. При каждом
+запуске контур обновляет свой текущий срез. Модели `obs_*` сохраняют в его
+схеме `*_stage` только новые наблюдения, нужные для истории. Сравниваются все
+поля источника, включая `updated_at`. При повторе время первого наблюдения
+остаётся прежним. Остатки, возвраты и участия в акциях загружаются по дням.
+Для CRM датой загрузки участия служит `sync_ts`.
+
+Чтобы видеть одинаковую историю, запускайте все контуры на одном состоянии
+источников до следующего `make simulate-day`. Если контур пропустил изменение,
+которое уже перезаписано в PostgreSQL, восстановить его из источника нельзя.
+На стенде с общей Bronze до первой сборки выполните
+[перенос истории](sql/maintenance/README.md#перенос-истории-из-общей-bronze).
+Новые `obs_*` автоматически её не импортируют.
 
 </details>
+
+## Потоки данных по контурам
+
+Каждая стрелка между моделями показывает прямую зависимость в dbt.
+**Синие линии** ведут к витринам, **серый пунктир** обозначает остальные
+зависимости. Нажмите на схему, чтобы открыть PNG в полном размере.
+
+### Inmon
+
+Таблицы `int_orders`, `int_order_states` и `int_order_lines` участвуют во всех
+трёх витринах. Для LTV нужна ещё история клиента, а для оценки акций
+`dm_promo_effect` читает участия в промо прямо из staging.
+
+[![Inmon. Потоки из PostgreSQL через inmon_stage и ядро 3НФ к трём витринам inmon_marts](docs/data-flow-inmon.png)](docs/data-flow-inmon.png)
+
+### Kimball
+
+Факт `fact_sales` связывает строки заказов с версиями измерений на дату продажи.
+Из него строятся продажи по дням и LTV. Для оценки акций `obt_sales` объединяет
+факт с данными CRM. Календарь `dim_date` генерируется отдельно.
+
+[![Kimball. История измерений, факты звезды и связи с витринами в analytics](docs/data-flow-kimball.png)](docs/data-flow-kimball.png)
+
+### Data Vault
+
+В `b_order_effective_state` сходятся история статусов и суммы заказов.
+Витрина `im_promo` показывает результат по механикам акций, а `im_promo_effect`
+группирует его по заказам с акцией и без неё.
+
+[![Data Vault. Хабы, связи, спутники, Business Vault и четыре витрины vault_marts](docs/data-flow-vault.png)](docs/data-flow-vault.png)
+
+### Anchor
+
+Модели `latest_anc_order` и `latest_anc_order_line` собирают состояние заказов
+и их строк из отдельных атрибутов и связей. Для LTV сегмент клиента определяется
+по истории `attr_customer_segment` на дату заказа.
+
+[![Anchor. Потоки через якоря, кноты, атрибуты и связи к состояниям и витринам anchor_marts](docs/data-flow-anchor.png)](docs/data-flow-anchor.png)
+
+### Medallion
+
+Каждой из 11 таблиц PostgreSQL соответствует пара моделей Bronze и Silver.
+Все три витрины Gold используют заказы и их строки. LTV дополнительно учитывает
+историю клиентов, а эффект акций — участия из CRM.
+
+[![Medallion. Одиннадцать потоков через med_bronze и med_silver к трём витринам med_gold](docs/data-flow-medallion.png)](docs/data-flow-medallion.png)
 
 <details>
-<summary>Как обновить диаграмму</summary>
+<summary>Как обновить общую схему и схемы контуров</summary>
 
-Установите Graphviz через `sudo apt-get install graphviz` в Ubuntu или
-`brew install graphviz` в macOS. В Python-окружении из корня проекта выполните
+Установите Graphviz и Cairo через `sudo apt-get install graphviz libcairo2` в Ubuntu
+или `brew install graphviz cairo` в macOS. В Python-окружении из корня проекта выполните
 
 ```bash
-python -m pip install diagrams==0.25.1
+python -m pip install diagrams==0.25.1 cairosvg==2.8.2
 python scripts/data_flow.py
+cairosvg docs/data-flow.svg --output-width 3840 -b white -o docs/data-flow.png
 ```
 
-Скрипт обновляет `docs/data-flow.svg`. Он получает число моделей и имена витрин
-из `dbt/models` и встраивает [значки и логотипы](scripts/diagram_assets)
-в SVG. Для повторной генерации после установки зависимостей не нужны сеть
-и запущенный стенд. При изменении связей между слоями обновите их в скрипте.
+Общая схема использует имена моделей из `dbt/models` и
+[локальные значки](scripts/diagram_assets). Для обновления пяти отдельных PNG
+нужен актуальный `dbt/target/manifest.json`. На запущенном стенде с установленными
+зависимостями dbt выполните
+
+```bash
+make contours-check
+python scripts/contour_flows.py
+```
+
+Если манифест уже актуален, достаточно второй команды. [Генератор схем](scripts/contour_flows.py)
+читает зависимости из манифеста и выделяет все пути к витринам. При добавлении
+или переименовании моделей обновите их расположение в функции `layout`.
 
 </details>
+
+[Результаты проверки на StarRocks и PostgreSQL](docs/validation/postgresql-2026-12-20/README.md)
 
 ## Источники PostgreSQL
 
@@ -88,12 +159,12 @@ python scripts/data_flow.py
 ## Структура
 
 ```
-dbt/                 dbt-проект retailco: bronze + 5 контуров
-  models/bronze/     общий инжест источников (нейтральный)
+dbt/                 dbt-проект retailco, 5 независимых контуров
+  models/sources.yml источники PostgreSQL через JDBC
   models/inmon/      Inmon: staging → 3NF (int_*) → dm_*
   models/kimball/    Kimball: staging → звезда (dim/fact/agg/obt) → km_*
   models/vault/      Data Vault: staging → HUB/LINK/SAT → PIT → im_*
-  models/anchor/     Anchor: Bronze → ядро → views/marts, отдельный staging
+  models/anchor/     Anchor: staging → ядро → views/marts
   models/medallion/  Medallion: bronze → silver → gold
   macros/            кастомные макросы (multicatalog, materializations, hash)
   tests/             singular-тесты контуров (bronze/звезда/vault)
@@ -125,7 +196,25 @@ make kpi                # 13 KPI-запросов
 make reconcile          # сверка ядер методологий
 ```
 
-Отдельный контур: `make inmon | kimball | vault | anchor | medallion`.
+Для запуска одного контура выберите `make inmon`, `make kimball`, `make vault`,
+`make anchor` или `make medallion`. Команда `make contours-check` проверяет
+прямые зависимости каждого контура от источников и отсутствие межконтурных ссылок.
+
+Чтобы повторно загрузить таблицу с заданного дня во всех контурах и пересчитать
+её потомков, выполните `make reload-day DAY=2026-10-10 ONLY=erp__orders`.
+Без `ONLY` команда обрабатывает все источники. Дата ограничивает инкрементальные
+чтения. Текущие срезы обновляются полностью.
+
+## Стенд на VPS
+
+Для нового стенда скопируйте [настройки Compose](docker/compose.vps.yml) в
+`docker-compose.override.yml` в корне проекта **до** `make up`. Используйте
+Docker Compose с поддержкой `!override`. Сервисы доступны внутри сети Compose.
+Для команды `make catalogs` порт Lakekeeper привязан к `127.0.0.1:8181`.
+У StarRocks 4.1 отдельные тома для метаданных FE и данных BE.
+На уже работающем стенде перед сменой томов сохраните и перенесите данные
+из `/data/deploy/starrocks/fe/meta` и `/data/deploy/starrocks/be/storage`
+остановленного контейнера.
 
 ## Деплой на Kubernetes-кластер
 

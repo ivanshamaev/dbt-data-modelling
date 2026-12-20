@@ -10,8 +10,12 @@ def check(manifest):
     nodes = manifest["nodes"]
     models = {key: node for key, node in nodes.items() if node["resource_type"] == "model"}
     contours = {"inmon", "kimball", "vault", "anchor", "medallion"}
-    known = set(nodes) | set(manifest.get("sources", {}))
+    sources = set(manifest.get("sources", {}))
+    known = set(nodes) | sources
+    inputs = collections.defaultdict(set)
     errors = []
+    if not sources:
+        errors.append("В manifest нет источников PostgreSQL")
     counts = collections.Counter()
     relations = collections.defaultdict(list)
 
@@ -33,11 +37,16 @@ def check(manifest):
         own = contour(node)
         counts[own] += 1
         relations[node["relation_name"]].append(key)
-        allowed = {own} if own in {"bronze", "medallion"} else {own, "bronze"}
+        if own not in contours:
+            errors.append(f"Модель вне пяти контуров: {key}")
         for dependency in node["depends_on"]["nodes"]:
-            if dependency in models and contour(models[dependency]) not in allowed:
+            if dependency in sources:
+                inputs[own].add(dependency)
+            if dependency in models and contour(models[dependency]) != own:
                 errors.append(f"Чужой контур: {key} → {dependency}")
-    for name in contours | {"bronze"}:
+    for name in contours:
+        for source in sorted(sources - inputs[name]):
+            errors.append(f"Нет прямого чтения источника: {name} → {source}")
         if counts[name] == 0:
             errors.append(f"Нет моделей контура: {name}")
     for relation, owners in relations.items():

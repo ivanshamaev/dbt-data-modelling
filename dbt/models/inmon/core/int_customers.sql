@@ -11,7 +11,7 @@
 {#  #}
 {# Источник: staging (очищенное актуальное состояние). registered_at неизменен; #}
 {# deleted_at — soft delete (актуальное значение в идентичности, история #}
-{# Soft Delete-событий — в bronze). #}
+{# Soft Delete-событий — в локальной истории). #}
 select
     customer_id,
     customer_key,

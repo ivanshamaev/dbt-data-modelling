@@ -5,7 +5,7 @@
 select
     _ingest_date,
     count(*) as n
-from {{ ref('raw_erp__inventory') }}
+from {{ ref('brz_erp__inventory') }}
 group by 1
 -- Нижняя граница откалибрована живым прогоном (L19): ~300 дней рампы
 -- (товары launched_at распределены по истории → ранним дням мало строк).

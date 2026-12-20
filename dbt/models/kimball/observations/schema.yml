@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: obs_kim_crm__promotions
+    data_tests:
+      - observed_once:
+          arguments:
+            stage: ref('stg_kim_crm__promotions')
+            entity: crm__promotions
+  - name: obs_kim_erp__customers
+    data_tests:
+      - observed_once:
+          arguments:
+            stage: ref('stg_kim_erp__customers')
+            entity: erp__customers
+  - name: obs_kim_erp__products
+    data_tests:
+      - observed_once:
+          arguments:
+            stage: ref('stg_kim_erp__products')
+            entity: erp__products

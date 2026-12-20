@@ -23,7 +23,7 @@ with stream as (
         status,
         cast(updated_at as date)   as effective_from,
         _loaded_at
-    from {{ ref('raw_crm__promotions') }}
+    from {{ ref('obs_dv_crm__promotions') }}
 ),
 
 dedup as (

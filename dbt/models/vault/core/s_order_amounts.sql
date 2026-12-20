@@ -17,7 +17,7 @@ with stream as (
         total_amount,
         cast(updated_at as date)          as effective_from,
         _loaded_at
-    from {{ ref('raw_erp__orders') }}
+    from {{ ref('obs_dv_erp__orders') }}
 ),
 
 dedup as (

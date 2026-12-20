@@ -6,7 +6,7 @@
 {# L4.3 · dim_promo из CRM со SCD2: продления и досрочные остановки акций #}
 {# (паттерн №3 из второго источника) видны как версии. #}
 {# CRM не имеет int_-ядра (рамка §8.12: ровно 1 dim) — версию разворачиваем #}
-{# прямо из bronze-потока raw_crm__promotions той же механикой, что int_-слой: #}
+{# прямо из obs_kim_crm__promotions той же механикой, что int_-слой: #}
 {# L62: последнее наблюдение каждого бизнес-дня (promo_id, date(updated_at)) -> сигнатуры -> фильтр «тихих версий» -> valid_from/to. #}
 with deduped as (
     select
@@ -22,7 +22,7 @@ with deduped as (
             partition by promo_id, cast(updated_at as date)
             order by updated_at desc, _loaded_at desc
         ) as rn
-    from {{ ref('raw_crm__promotions') }}
+    from {{ ref('obs_kim_crm__promotions') }}
 ),
 
 real_changes as (

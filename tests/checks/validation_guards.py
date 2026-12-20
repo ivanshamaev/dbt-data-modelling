@@ -1,4 +1,5 @@
 """Проверки отказа защитных команд на сохранённых корректных артефактах."""
+import argparse
 import copy
 import csv
 import json
@@ -19,15 +20,27 @@ def run(label, script, arguments=(), data=None, success=False):
     print(f'{label}: ожидаемый код {result.returncode}')
 
 
-manifest_path = ROOT / 'docs/live-run/course-final-2026-10-31/scenarios03/manifest.json'
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('report', type=Path, help='Вывод make -s reconcile в формате TSV')
+parser.add_argument('--manifest', type=Path, default=ROOT / 'dbt/target/manifest.json')
+args = parser.parse_args()
+manifest_path = args.manifest
 base = json.loads(manifest_path.read_text())
 run('Полный независимый граф', 'check_contours.py', [str(manifest_path)], success=True)
 with tempfile.TemporaryDirectory() as directory:
     path = Path(directory) / 'manifest.json'
     wrong = copy.deepcopy(base)
-    wrong['nodes']['model.retailco.brz_erp__orders']['depends_on']['nodes'].append('model.retailco.raw_erp__orders')
+    wrong['nodes']['model.retailco.brz_erp__orders']['depends_on']['nodes'].append('model.retailco.stg_in_erp__orders')
     path.write_text(json.dumps(wrong))
     run('Чужой предок Medallion', 'check_contours.py', [str(path)])
+    wrong = copy.deepcopy(base)
+    wrong['nodes']['model.retailco.stg_kim_erp__orders']['depends_on']['nodes'] = []
+    path.write_text(json.dumps(wrong))
+    run('Kimball пропустил источник заказов', 'check_contours.py', [str(path)])
+    wrong = copy.deepcopy(base)
+    wrong['nodes']['model.retailco.stg_anc_erp__orders']['depends_on']['nodes'] = ['model.retailco.stg_dv_erp__orders']
+    path.write_text(json.dumps(wrong))
+    run('Anchor читает чужую модель', 'check_contours.py', [str(path)])
     wrong = copy.deepcopy(base)
     wrong['disabled']['test.hidden'] = [{'resource_type': 'test'}]
     path.write_text(json.dumps(wrong))
@@ -35,7 +48,7 @@ with tempfile.TemporaryDirectory() as directory:
     path.write_text(json.dumps({'nodes': {}}))
     run('Пустой граф', 'check_contours.py', [str(path)])
 
-report = (ROOT / 'docs/live-run/dbt-audit-2026-10-31/reconcile.log').read_text()
+report = args.report.read_text()
 run('Корректные R1–R4', 'check_reconciliation.py', data=report, success=True)
 run('FAIL в результате SQL', 'check_reconciliation.py', data=report.replace('\tOK', '\tFAIL', 1))
 run('Пустой вывод SQL', 'check_reconciliation.py', data='')
@@ -69,4 +82,4 @@ for row in rows:
 assert number == 4
 run('R1: различие на копейку выше точности float', 'check_reconciliation.py',
     data='\n'.join('\t'.join(row) for row in rows))
-print('Все одиннадцать проверок защитных команд пройдены')
+print('Все проверки защитных команд пройдены')

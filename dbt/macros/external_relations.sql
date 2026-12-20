@@ -16,9 +16,9 @@
  #
  # Решение: оба макроса распознают точку в schema и ходят в
  # `<catalog>.information_schema` напрямую. Идентичность возвращаемых строк
- # сохраняем dotted (database=NULL, schema='iceberg.bronze'), чтобы ключ кэша
- # совпадал с ключом поиска (None, 'iceberg.bronze'), а render() отношения
- # расщеплялся в 3-компонентное имя (`iceberg`.`bronze`.`tbl`).
+ # сохраняем dotted (database=NULL, schema='iceberg.med_bronze'), чтобы ключ кэша
+ # совпадал с ключом поиска (None, 'iceberg.med_bronze'), а render() отношения
+ # расщеплялся в 3-компонентное имя (`iceberg`.`med_bronze`.`tbl`).
  #
  # ВАЖНО (урок L27bis): тело обязано ЗАВЕРШАТЬСЯ return(load_result(...).table) —
  # python-обёртка адаптера получает строки ТОЛЬКО так (паттерн run_query).

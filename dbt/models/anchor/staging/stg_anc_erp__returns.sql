@@ -9,7 +9,7 @@
 -- L4.3 · возвраты — insert-only поток событий (паттерн №8): история не
 -- схлопывается, дедупа нет. Watermark+lookback по _ingest_date (день события);
 -- dynamic_overwrite атомарно перезаливает дневные партиции -> идемпотентность
--- повторных прогонов (как в bronze, H4/H19).
+-- повторных прогонов.
 select
     return_id,
     order_line_id,
@@ -17,9 +17,6 @@ select
     qty,
     reason,
     refund_amount,
-    _batch_id,
-    _loaded_at,
-    _source,
-    _ingest_date
-from {{ ref('raw_erp__returns') }}
-{{ bronze_lookback('_ingest_date', 3) }}
+    {{ ingest_metadata('erp', 'return_ts') }}
+from {{ source('erp_pg', 'returns') }}
+{{ ingest_lookback('return_ts') }}

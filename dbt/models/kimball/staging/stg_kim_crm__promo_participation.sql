@@ -17,9 +17,6 @@ select
     order_no,
     attached_at,
     sync_ts,
-    _batch_id,
-    _loaded_at,
-    _source,
-    _ingest_date
-from {{ ref('raw_crm__promo_participation') }}
-{{ bronze_lookback('_ingest_date', 3) }}
+    {{ ingest_metadata('crm', 'sync_ts') }}
+from {{ source('crm_pg', 'promo_participation') }}
+{{ ingest_lookback('sync_ts') }}

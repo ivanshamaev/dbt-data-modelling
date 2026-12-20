@@ -20,7 +20,7 @@ with deduped as (
             partition by payment_id, updated_at
             order by _loaded_at desc
         ) as rn
-    from {{ ref('raw_erp__payments') }}
+    from {{ ref('obs_in_erp__payments') }}
 ),
 
 real_changes as (

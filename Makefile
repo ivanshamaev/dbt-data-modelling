@@ -53,15 +53,12 @@ live: ## прожить N дней симуляции (days=60 по умолча
 
 # --- dbt ----------------------------------------------------------------------
 
-.PHONY: deps build bronze med_bronze med_silver med_gold smoke
+.PHONY: deps build med_bronze med_silver med_gold smoke
 deps: ## dbt deps (dbt_utils)
 	$(DBT) deps
 
 build: lint contours-check ## канонический прогон: модели + тесты (гейт формата — docs/format-recommendation.md)
 	$(DBT) build
-
-bronze: ## общий bronze-слой: инжест источников (методологически нейтрален)
-	$(DBT) build --select tag:bronze
 
 # --- слойные селекторы medallion-контура (bronze/silver/gold изолированы;
 # --- публичные silver/gold прежней планировки УДАЛЕНЫ — CHANGELOG 2.0.0) ------
@@ -77,21 +74,19 @@ med_gold: ## medallion gold: канонические витрины катал�
 
 # --- изолированные контуры методологий (гл. 13; состав селекторов сверен dbt ls,
 # --- live-прогон — см. plan/modules/live-run-history.md) -----------------------
-# Каждый контур = свой staging + своё ядро + свои витрины (+общий bronze
-# upstream). Кимбалл больше НЕ читает int_*: развязано по требованию изоляции
-# (init_task п.2); temporal baseline несут kim_*_history.
+# Каждый контур самостоятельно читает ERP и CRM через JDBC.
 
 .PHONY: inmon kimball vault anchor medallion contours-check
-inmon: ## контур Inmon: bronze→stg_in→3NF(int_*)→dm_* (+тесты) — гл. 6
+inmon: ## контур Inmon: PostgreSQL→stg_in→3NF(int_*)→dm_* (+тесты) — гл. 6
 	$(DBT) build --select '+path:models/inmon'
 
-kimball: ## контур Kimball: bronze→stg_kim→звезда(dim/fact/agg/obt)→km_* (+тесты) — гл. 8
+kimball: ## контур Kimball: PostgreSQL→stg_kim→звезда(dim/fact/agg/obt)→km_* (+тесты) — гл. 8
 	$(DBT) build --select '+path:models/kimball'
 
-vault: ## контур Data Vault: bronze→stg_dv→raw vault→BV/PIT→im_* (+тесты) — гл. 10
+vault: ## контур Data Vault: PostgreSQL→stg_dv→raw vault→BV/PIT→im_* (+тесты) — гл. 10
 	$(DBT) build --select '+path:models/vault'
 
-anchor: ## контур Anchor: общий bronze, собственный staging и историческое ядро → views/marts
+anchor: ## контур Anchor: PostgreSQL → stg_anc → историческое ядро → views/marts
 	$(DBT) build --select '+path:models/anchor'
 
 medallion: ## контур Medallion: собственные bronze→silver→gold (+тесты) — гл. 12
@@ -132,7 +127,7 @@ rebuild: ## пересборка модели с потомками: make rebuil
 	@if [ -z "$$m" ]; then echo "usage: make rebuild m=<model>"; exit 1; fi
 	$(DBT) build --select "$$m+"
 
-reload-day: ## сценарий 2: перезалив дня (DWH-операция): make reload-day DAY=YYYY-MM-DD [ONLY=raw_erp__orders]
+reload-day: ## сценарий 2: перезалив дня (DWH-операция): make reload-day DAY=YYYY-MM-DD [ONLY=erp__orders]
 	bash scripts/reload_day.sh
 
 phantoms: ## аудит фантомных файлов в S3-хранилище
@@ -144,12 +139,12 @@ phantoms-clean: ## чистка фантомов по префиксу: make pha
 gold-on-iceberg: ## старый эксперимент iceberg_gold, вне текущей приёмки
 	bash scripts/gold_on_iceberg.sh
 
-compact: ## компакция Iceberg-таблиц bronze (кандидат OPTIMIZE TABLE — H15, M0-6)
-	@for t in raw_erp__customers raw_erp__products raw_erp__stores raw_erp__orders \
-	         raw_erp__order_lines raw_erp__payments raw_erp__returns raw_erp__inventory \
-	         raw_crm__promotions raw_crm__promo_participation; do \
-	  echo "OPTIMIZE iceberg.bronze.$$t;"; \
-	done | $(MYSQL) && echo "Компакция запущена (список таблиц — bronze)."
+compact: ## компакция Medallion Bronze (кандидат OPTIMIZE TABLE — H15, M0-6)
+	@for t in brz_erp__customers brz_erp__products brz_erp__stores brz_erp__orders \
+	         brz_erp__order_lines brz_erp__payments brz_erp__returns brz_erp__inventory \
+	         brz_crm__promotions brz_crm__promo_participation; do \
+	  echo "OPTIMIZE iceberg.med_bronze.$$t;"; \
+	done | $(MYSQL) && echo "Компакция запущена (список таблиц — med_bronze)."
 
 bench: ## бенчмарк методики гл. 14: прогрев + 5 замеров, медианы
 	bash queries/benchmarks/run.sh

@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: obs_in_erp__customers
+    data_tests:
+      - observed_once:
+          arguments:
+            stage: ref('stg_in_erp__customers')
+            entity: erp__customers
+  - name: obs_in_erp__order_lines
+    data_tests:
+      - observed_once:
+          arguments:
+            stage: ref('stg_in_erp__order_lines')
+            entity: erp__order_lines
+  - name: obs_in_erp__orders
+    data_tests:
+      - observed_once:
+          arguments:
+            stage: ref('stg_in_erp__orders')
+            entity: erp__orders
+  - name: obs_in_erp__payments
+    data_tests:
+      - observed_once:
+          arguments:
+            stage: ref('stg_in_erp__payments')
+            entity: erp__payments
+  - name: obs_in_erp__products
+    data_tests:
+      - observed_once:
+          arguments:
+            stage: ref('stg_in_erp__products')
+            entity: erp__products

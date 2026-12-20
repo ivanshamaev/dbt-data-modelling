@@ -21,4 +21,4 @@ select
     _source,
     _ingest_date
 from {{ ref('brz_erp__inventory') }}
-{{ bronze_lookback('_ingest_date', 3) }}
+{{ ingest_lookback('_ingest_date', 3) }}

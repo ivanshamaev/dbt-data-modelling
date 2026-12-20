@@ -10,3 +10,4 @@ __pycache__/
 .idea/
 .DS_Store
 dbt/.user.yml
+/kubernetes_vps/vps.md

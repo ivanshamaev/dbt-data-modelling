@@ -27,18 +27,21 @@ models:
       «тихие версии» (soft delete без смены атрибутов) отфильтрованы.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [customer_id, valid_from]
+          arguments:
+            combination_of_columns: [customer_id, valid_from]
     columns:
       - name: customer_id
         data_tests:
           - not_null
           - relationships:
-              to: ref('int_customers')
-              field: customer_id
+              arguments:
+                to: ref('int_customers')
+                field: customer_id
       - name: segment
         data_tests:
           - accepted_values:
-              values: ['standard', 'premium', 'vip']
+              arguments:
+                values: ['standard', 'premium', 'vip']
       - name: valid_from
         data_tests: [not_null]
 
@@ -50,8 +53,9 @@ models:
       - name: parent_category_id
         data_tests:
           - relationships:
-              to: ref('int_categories')
-              field: category_id
+              arguments:
+                to: ref('int_categories')
+                field: category_id
 
   - name: int_products
     description: Идентичность товара (без категорийной истории).
@@ -67,20 +71,23 @@ models:
     description: История принадлежности категории (паттерн №5) — valid-time иерархии.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [product_id, valid_from]
+          arguments:
+            combination_of_columns: [product_id, valid_from]
     columns:
       - name: product_id
         data_tests:
           - not_null
           - relationships:
-              to: ref('int_products')
-              field: product_id
+              arguments:
+                to: ref('int_products')
+                field: product_id
       - name: category_id
         data_tests:
           - not_null
           - relationships:
-              to: ref('int_categories')
-              field: category_id
+              arguments:
+                to: ref('int_categories')
+                field: category_id
 
   - name: int_stores
     description: Магазины; жизненный цикл в opened_at/closed_at (паттерн №6).
@@ -92,7 +99,8 @@ models:
       - name: format
         data_tests:
           - accepted_values:
-              values: ['mall', 'street', 'online']
+              arguments:
+                values: ['mall', 'street', 'online']
 
   - name: int_orders
     description: Идентичность заказа — неизменяемые поля + естественные FK.
@@ -106,13 +114,15 @@ models:
       - name: customer_id
         data_tests:
           - relationships:
-              to: ref('int_customers')
-              field: customer_id
+              arguments:
+                to: ref('int_customers')
+                field: customer_id
       - name: store_id
         data_tests:
           - relationships:
-              to: ref('int_stores')
-              field: store_id
+              arguments:
+                to: ref('int_stores')
+                field: store_id
       - name: order_ts
         data_tests: [not_null]
 
@@ -122,37 +132,43 @@ models:
       KPI №4 отвечает отсюда напрямую.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [order_id, valid_from]
+          arguments:
+            combination_of_columns: [order_id, valid_from]
     columns:
       - name: order_id
         data_tests:
           - not_null
           - relationships:
-              to: ref('int_orders')
-              field: order_id
+              arguments:
+                to: ref('int_orders')
+                field: order_id
       - name: status
         data_tests:
           - accepted_values:
-              values: ['created', 'paid', 'shipped', 'delivered', 'cancelled', 'returned']
+              arguments:
+                values: ['created', 'paid', 'shipped', 'delivered', 'cancelled', 'returned']
 
   - name: int_order_lines
     description: Строки заказов с версиями сумм (ретро-правки №3).
     data_tests:
       - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [order_line_id, valid_from]
+          arguments:
+            combination_of_columns: [order_line_id, valid_from]
     columns:
       - name: order_line_id
         data_tests: [not_null]
       - name: order_id
         data_tests:
           - relationships:
-              to: ref('int_orders')
-              field: order_id
+              arguments:
+                to: ref('int_orders')
+                field: order_id
       - name: product_id
         data_tests:
           - relationships:
-              to: ref('int_products')
-              field: product_id
+              arguments:
+                to: ref('int_products')
+                field: product_id
       - name: line_amount
         data_tests: [not_null]
 
@@ -160,19 +176,22 @@ models:
     description: Платежи с версиями (refund-переходы, паттерн №9).
     data_tests:
       - dbt_utils.unique_combination_of_columns:
-          combination_of_columns: [payment_id, valid_from]
+          arguments:
+            combination_of_columns: [payment_id, valid_from]
     columns:
       - name: payment_id
         data_tests: [not_null]
       - name: order_id
         data_tests:
           - relationships:
-              to: ref('int_orders')
-              field: order_id
+              arguments:
+                to: ref('int_orders')
+                field: order_id
       - name: status
         data_tests:
           - accepted_values:
-              values: ['authorized', 'captured', 'partially_refunded', 'refunded']
+              arguments:
+                values: ['authorized', 'captured', 'partially_refunded', 'refunded']
       - name: refunded_amount
         description: Накопленная сумма возврата денег в рублях.
         data_tests: [not_null]

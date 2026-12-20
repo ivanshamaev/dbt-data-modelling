@@ -39,11 +39,9 @@ PROPERTIES (
 -- 3) Внешние databases контуров: dbt-starrocks не создаёт databases в external-каталогах
 --    (находка живого прогона L17) — преждесоздаём идемпотентно.
 --    Карта контуров (guide/cource-improve/todo_cource_dev.md §4.2):
---      bronze.*      — общий инжест (нейтрален к методологиям)
 --      <contour>_stage/_core/_marts — изолированные контуры методологий
 --      med_bronze/med_silver/med_gold — контур medallion (все три слоя свои)
 SET CATALOG iceberg;
-CREATE DATABASE IF NOT EXISTS bronze;
 CREATE DATABASE IF NOT EXISTS inmon_stage;
 CREATE DATABASE IF NOT EXISTS inmon_core;
 CREATE DATABASE IF NOT EXISTS inmon_marts;
