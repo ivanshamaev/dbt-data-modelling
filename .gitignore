@@ -11,3 +11,4 @@ __pycache__/
 .DS_Store
 dbt/.user.yml
 /kubernetes_vps/vps.md
+/kubernetes_vps/dbeaver-starrocks.md
