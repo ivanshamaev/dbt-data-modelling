@@ -194,6 +194,8 @@ python scripts/contour_flows.py
 
 [Результаты проверки на StarRocks и PostgreSQL](docs/validation/postgresql-2026-12-20/README.md)
 
+[Аудит пяти контуров на 730 днях данных](docs/validation/two-years-2026-12-20/README.md)
+
 ## Структура
 
 ```

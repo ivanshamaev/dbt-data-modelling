@@ -1,0 +1,4 @@
+phase	models	tests	other	seconds	reconciliation	source_groups	mart_rows	sold_lines	inventory	pit_days	pit_rows
+initial	215	752	0	556.77	2204	2195	10975	406332	716282	180	540000
+day	215	752	0	400.88	2207	2198	10990	406931	718289	180	540000
+repeat	215	752	0	378.44	2207	2198	10990	406931	718289	180	540000
