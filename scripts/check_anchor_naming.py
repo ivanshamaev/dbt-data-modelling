@@ -64,10 +64,10 @@ def check(manifest: dict, baseline: dict | None = None) -> dict:
     tests = [node for node in manifest["nodes"].values() if node["resource_type"] == "test"]
     core = [node for node in models if node["original_file_path"].startswith("models/anchor/core/")]
     families = Counter(node["name"].split("_", 1)[0] for node in core)
-    if families != Counter({"anc": 5, "attr": 11, "tie": 4, "knot": 4, "latest": 3}):
+    if families != Counter({"anc": 9, "attr": 23, "tie": 10, "knot": 4, "latest": 5}):
         raise ValueError(f"Неожиданный состав Anchor-ядра: {dict(families)}")
     marts = [node for node in models if node["original_file_path"].startswith("models/anchor/marts/")]
-    if len(marts) != 3 or any(not node["name"].startswith("agg_anc_") for node in marts):
+    if len(marts) != 6 or any(not node["name"].startswith("agg_anc_") for node in marts):
         raise ValueError("Агрегаты Anchor должны использовать agg_anc_")
     facts = [node for node in models if node["name"].startswith("fact_")]
     if len(facts) != 6 or any(not node["original_file_path"].startswith("models/kimball/star/") for node in facts):

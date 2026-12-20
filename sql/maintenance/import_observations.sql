@@ -11,9 +11,13 @@ CREATE TABLE iceberg.anchor_stage.obs_anc_erp__order_lines PARTITION BY _ingest_
 AS SELECT * FROM iceberg.bronze.raw_erp__order_lines;
 CREATE TABLE iceberg.anchor_stage.obs_anc_erp__orders PARTITION BY _ingest_date
 AS SELECT * FROM iceberg.bronze.raw_erp__orders;
+CREATE TABLE iceberg.anchor_stage.obs_anc_erp__payments PARTITION BY _ingest_date
+AS SELECT * FROM iceberg.bronze.raw_erp__payments;
 CREATE TABLE iceberg.anchor_stage.obs_anc_erp__products PARTITION BY _ingest_date
 AS SELECT * FROM iceberg.bronze.raw_erp__products;
 
+CREATE TABLE iceberg.inmon_stage.obs_in_crm__promotions PARTITION BY _ingest_date
+AS SELECT * FROM iceberg.bronze.raw_crm__promotions;
 CREATE TABLE iceberg.inmon_stage.obs_in_erp__customers PARTITION BY _ingest_date
 AS SELECT * FROM iceberg.bronze.raw_erp__customers;
 CREATE TABLE iceberg.inmon_stage.obs_in_erp__order_lines PARTITION BY _ingest_date

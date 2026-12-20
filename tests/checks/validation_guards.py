@@ -37,6 +37,20 @@ with tempfile.TemporaryDirectory() as directory:
     wrong['nodes']['model.retailco.stg_kim_erp__orders']['depends_on']['nodes'] = []
     path.write_text(json.dumps(wrong))
     run('Kimball пропустил источник заказов', 'check_contours.py', [str(path)])
+    for stage in ('stg_in_erp__returns', 'stg_anc_erp__payments', 'stg_dv_erp__categories',
+                  'stg_kim_erp__inventory', 'brz_erp__products'):
+        wrong = copy.deepcopy(base)
+        for node in wrong['nodes'].values():
+            if node['resource_type'] == 'model':
+                deps = node['depends_on']['nodes']
+                deps[:] = [item for item in deps if item != f'model.retailco.{stage}']
+        path.write_text(json.dumps(wrong))
+        run(f'{stage} не передаёт данные в ядро', 'check_contours.py', [str(path)])
+    wrong = copy.deepcopy(base)
+    wrong['nodes']['model.retailco.dm_promo_effect']['depends_on']['nodes'].append(
+        'model.retailco.stg_in_crm__promo_participation')
+    path.write_text(json.dumps(wrong))
+    run('Витрина Inmon обходит ядро', 'check_contours.py', [str(path)])
     wrong = copy.deepcopy(base)
     wrong['nodes']['model.retailco.stg_anc_erp__orders']['depends_on']['nodes'] = ['model.retailco.stg_dv_erp__orders']
     path.write_text(json.dumps(wrong))

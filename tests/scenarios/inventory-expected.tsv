@@ -1,3 +1,9 @@
-snap_date	category_id
-2026-10-10	3
-2026-10-31	4
+contour	snap_date	category_id
+anchor	2026-10-10	3
+anchor	2026-10-31	4
+inmon	2026-10-10	3
+inmon	2026-10-31	4
+kimball	2026-10-10	3
+kimball	2026-10-31	4
+vault	2026-10-10	3
+vault	2026-10-31	4

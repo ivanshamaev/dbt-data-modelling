@@ -195,3 +195,83 @@ models:
       - name: refunded_amount
         description: Накопленная сумма возврата денег в рублях.
         data_tests: [not_null]
+
+  - name: int_returns
+    description: Одно событие частичного или полного возврата по строке заказа.
+    columns:
+      - name: return_id
+        data_tests: [unique, not_null]
+      - name: order_line_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('int_order_lines')
+                field: order_line_id
+      - name: refund_amount
+        data_tests: [not_null]
+
+  - name: int_inventory
+    description: Ежедневный снимок остатков на уровне магазина и товара.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [snap_date, store_id, product_id]
+    columns:
+      - name: snap_date
+        data_tests: [not_null]
+      - name: store_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('int_stores')
+                field: store_id
+      - name: product_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('int_products')
+                field: product_id
+
+  - name: int_promotions
+    description: Идентичность акции CRM.
+    columns:
+      - name: promo_id
+        data_tests: [unique, not_null]
+      - name: promo_key
+        data_tests: [unique, not_null]
+
+  - name: int_promotion_versions
+    description: Условия акции на интервале от valid_from включительно до valid_to исключительно.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [promo_id, valid_from]
+    columns:
+      - name: promo_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('int_promotions')
+                field: promo_id
+      - name: valid_from
+        data_tests: [not_null]
+
+  - name: int_promo_participation
+    description: Участия CRM с исходным номером заказа и идентификатором ERP при наличии связи.
+    columns:
+      - name: participation_id
+        data_tests: [unique, not_null]
+      - name: promo_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('int_promotions')
+                field: promo_id
+      - name: order_id
+        description: NULL для участия без соответствующего заказа ERP.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('int_orders')
+                field: order_id

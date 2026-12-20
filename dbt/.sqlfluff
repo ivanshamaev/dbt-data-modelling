@@ -63,7 +63,12 @@ ingest_lookback = {% macro ingest_lookback(event_col, days=3) %}where 1 = 1{% en
 exclude_seen_versions = {% macro exclude_seen_versions(columns) %}where 1 = 1{% endmacro %}
 observation_columns = {% macro observation_columns(entity) %}stub_cols{% endmacro %}
 record_observations = {% macro record_observations(stage, entity) %}select 1{% endmacro %}
-anchor_view = {% macro anchor_view(entity, pk, attributes) %}stub_av{% endmacro %}
+anchor_view = {% macro anchor_view(entity, pk, attributes=[], ties=[]) %}select 1{% endmacro %}
+anchor_identity = {% macro anchor_identity(stage, pk) %}select 1{% endmacro %}
+return_attribute = {% macro return_attribute(column) %}select 1{% endmacro %}
+payment_attribute = {% macro payment_attribute(column) %}select 1{% endmacro %}
+inventory_measure = {% macro inventory_measure(column) %}select 1{% endmacro %}
+category_intervals = {% macro category_intervals(history, product, business_time, observed_time) %}select 1{% endmacro %}
 anchor_current_attr = {% macro anchor_current_attr(a, b, c) %}stub_ac{% endmacro %}
 
 # Длинные комментарии (русские пояснения) не считаются нарушением длины

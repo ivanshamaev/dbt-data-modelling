@@ -31,3 +31,9 @@ models:
           arguments:
             stage: ref('stg_anc_erp__products')
             entity: erp__products
+  - name: obs_anc_erp__payments
+    data_tests:
+      - observed_once:
+          arguments:
+            stage: ref('stg_anc_erp__payments')
+            entity: erp__payments

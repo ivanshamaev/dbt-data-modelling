@@ -16,7 +16,7 @@ dbt-модели RetailCo (пять контуров методологий) и 
 
 Схемы контуров · [Inmon](#inmon) · [Kimball](#kimball) · [Data Vault](#data-vault) · [Anchor](#anchor) · [Medallion](#medallion)
 
-[![Потоки данных RetailCo из PostgreSQL через StarRocks к 16 витринам Inmon, Kimball, Data Vault, Anchor и Medallion](docs/data-flow.png)](docs/data-flow.png)
+[![Потоки данных RetailCo из PostgreSQL через StarRocks к 23 витринам Inmon, Kimball, Data Vault, Anchor и Medallion](docs/data-flow.png)](docs/data-flow.png)
 
 [Открыть PNG в полном размере](docs/data-flow.png) · [Код диаграммы](scripts/data_flow.py) · [Источники dbt](dbt/models/sources.yml) · [Каталоги StarRocks](sql/02_catalogs.sql)
 
@@ -31,9 +31,18 @@ Lakekeeper по REST и к файлам в RustFS по S3. Звезда и ви�
 внутри StarRocks в `default_catalog.analytics`.
 
 Каждый контур публикует три сопоставимые витрины продаж, LTV и эффекта акций.
-В Data Vault есть ещё `im_promo` для сравнения заказов с акцией и без неё.
-Команда `make reconcile` [сверяет результаты контуров](tests/reconcile.sql),
-а `make kpi` запускает [13 аналитических запросов](queries) к звезде Kimball.
+В Inmon и Anchor дополнительно доступны возвраты, чистая выручка и остатки.
+В Data Vault есть ещё витрины остатков и продаж по механикам акций.
+
+| Команда | Что проверяет |
+| --- | --- |
+| `make contours-check` | Все 11 входов каждого контура достигают ядра, звезды или Silver. Витрины не читают исходные таблицы напрямую. |
+| `make reconcile` | [Общие показатели пяти контуров](tests/reconcile.sql). |
+| `make reconcile-extra` | [Возвраты, чистую выручку и остатки](scripts/check_extended_marts.sh) по данным PostgreSQL. Категории товаров на дату снимка сверяются с историей Kimball. |
+| `make kpi` | Выполняет [13 аналитических запросов](queries) к звезде Kimball. |
+
+Для обеих сверок сначала выполните `make build` и оставьте источники без изменений
+до конца проверки. При `make reconcile-extra` сравниваются все строки остатков.
 
 <details>
 <summary>Как связаны слои dbt в каждом контуре</summary>
@@ -88,11 +97,25 @@ Lakekeeper по REST и к файлам в RustFS по S3. Звезда и ви�
 
 ### Inmon
 
-Таблицы `int_orders`, `int_order_states` и `int_order_lines` участвуют во всех
-трёх витринах. Для LTV нужна ещё история клиента, а для оценки акций
-`dm_promo_effect` читает участия в промо прямо из staging.
+Все 11 таблиц staging передают данные в ядро 3НФ. Витрины читают только ядро.
+`make contours-check` проверяет оба условия по графу dbt.
 
-[![Inmon. Потоки из PostgreSQL через inmon_stage и ядро 3НФ к трём витринам inmon_marts](docs/data-flow-inmon.png)](docs/data-flow-inmon.png)
+[![Inmon. Потоки из PostgreSQL через inmon_stage и ядро 3НФ к шести витринам inmon_marts](docs/data-flow-inmon.png)](docs/data-flow-inmon.png)
+
+| Витрина | Что показывает |
+| --- | --- |
+| `dm_sales_daily` | Валовые продажи по дате заказа и каналу, включая впоследствии возвращённые товары. |
+| `dm_net_sales_daily` | Выручку за вычетом возвратов по дате исходного заказа и каналу. Частичные возвраты суммируются по строке заказа. |
+| `dm_returns_daily` | Число событий, количество возвращённых единиц товара и сумму возвратов по дате возврата и каналу. |
+| `dm_inventory_daily` | Остаток, резерв и доступное количество по дню, магазину и товару с категорией на день снимка. |
+| `dm_customer_ltv` | Выручку по сегментам клиентов на конец дня заказа. |
+| `dm_promo_effect` | Заказы и выручку с акциями и без них. Заказ с несколькими акциями учитывается один раз. |
+
+В `int_promo_participation` ядро связывает CRM и ERP по номеру заказа.
+Участия без совпадения сохраняются с пустым `order_id`. Условия акций хранятся
+в `int_promotion_versions` с точностью до времени изменения в CRM.
+Серый пунктир у акций и платежей показывает, что история доступна в ядре.
+Платежи используются для независимой проверки чистой выручки.
 
 ### Kimball
 
@@ -107,14 +130,29 @@ Lakekeeper по REST и к файлам в RustFS по S3. Звезда и ви�
 В `b_order_effective_state` сходятся история статусов и суммы заказов.
 Витрина `im_promo` показывает результат по механикам акций, а `im_promo_effect`
 группирует его по заказам с акцией и без неё.
+Хаб `h_category` хранит ключ категории. Спутник `s_category_erp` сохраняет
+изменения названия и родительской категории по времени наблюдения.
+Модель `b_product_categories` определяет категорию товара на дату снимка
+по истории `s_product_erp`. Витрина `im_inventory_daily` объединяет её
+с остатками из `s_inventory_daily` и последними названиями из справочника.
 
-[![Data Vault. Хабы, связи, спутники, Business Vault и четыре витрины vault_marts](docs/data-flow-vault.png)](docs/data-flow-vault.png)
+[![Data Vault. Хабы, связи, спутники, Business Vault и пять витрин vault_marts](docs/data-flow-vault.png)](docs/data-flow-vault.png)
 
 ### Anchor
 
 Модели `latest_anc_order` и `latest_anc_order_line` собирают состояние заказов
 и их строк из отдельных атрибутов и связей. Для LTV сегмент клиента определяется
 по истории `attr_customer_segment` на дату заказа.
+
+| Витрина | Как собираются данные |
+| --- | --- |
+| `agg_anc_returns_daily` | Каждый возврат из `latest_anc_return` связан со строкой заказа. Дата события и канал определяют группу. |
+| `agg_anc_net_sales_daily` | Суммы продаж, возвратов и платежей сначала считаются отдельно по заказу. Чистая выручка относится к дате заказа и сверяется с оплатой за вычетом возмещений. |
+| `agg_anc_inventory_daily` | Остаток и резерв соединяются по дате, магазину и товару. Категорию на день снимка определяет `tie_product_category`. |
+
+В PostgreSQL хранится текущее состояние платежа. `obs_anc_erp__payments`
+сохраняет наблюдения для истории его атрибутов. Повторная загрузка
+того же состояния не меняет время первого наблюдения.
 
 [![Anchor. Потоки через якоря, кноты, атрибуты и связи к состояниям и витринам anchor_marts](docs/data-flow-anchor.png)](docs/data-flow-anchor.png)
 
@@ -163,11 +201,11 @@ dbt/                 dbt-проект retailco, 5 независимых кон�
   models/sources.yml источники PostgreSQL через JDBC
   models/inmon/      Inmon: staging → 3NF (int_*) → dm_*
   models/kimball/    Kimball: staging → звезда (dim/fact/agg/obt) → km_*
-  models/vault/      Data Vault: staging → HUB/LINK/SAT → PIT → im_*
-  models/anchor/     Anchor: staging → ядро → views/marts
+  models/vault/      Data Vault: staging → Raw Vault и Business Vault → im_*
+  models/anchor/     Anchor: staging → ядро 6НФ и latest_anc_* → agg_anc_*
   models/medallion/  Medallion: bronze → silver → gold
   macros/            кастомные макросы (multicatalog, materializations, hash)
-  tests/             singular-тесты контуров (bronze/звезда/vault)
+  tests/             проверки данных и общие шаблоны тестов dbt
   snapshots/         снапшоты (сейчас отключены)
   profiles.yml       профиль StarRocks; packages.yml — зависимость dbt_utils
 docker-compose.yml   стенд: postgres (erp/crm) + rustfs + lakekeeper + starrocks + dbt
@@ -194,11 +232,12 @@ make simulate-day       # следующее состояние источник
 make build              # захватить состояние и пересчитать модели
 make kpi                # 13 KPI-запросов
 make reconcile          # сверка ядер методологий
+make reconcile-extra    # возвраты, чистая выручка и остатки
 ```
 
 Для запуска одного контура выберите `make inmon`, `make kimball`, `make vault`,
 `make anchor` или `make medallion`. Команда `make contours-check` проверяет
-прямые зависимости каждого контура от источников и отсутствие межконтурных ссылок.
+пути от источников до ядра, зависимости витрин и отсутствие межконтурных ссылок.
 
 Чтобы повторно загрузить таблицу с заданного дня во всех контурах и пересчитать
 её потомков, выполните `make reload-day DAY=2026-10-10 ONLY=erp__orders`.
@@ -211,6 +250,8 @@ make reconcile          # сверка ядер методологий
 `docker-compose.override.yml` в корне проекта **до** `make up`. Используйте
 Docker Compose с поддержкой `!override`. Сервисы доступны внутри сети Compose.
 Для команды `make catalogs` порт Lakekeeper привязан к `127.0.0.1:8181`.
+Для RustFS установлен лимит в 65 536 открытых файлов. При одновременной
+сборке нескольких схем StarRocks открывает много S3-соединений.
 У StarRocks 4.1 отдельные тома для метаданных FE и данных BE.
 На уже работающем стенде перед сменой томов сохраните и перенесите данные
 из `/data/deploy/starrocks/fe/meta` и `/data/deploy/starrocks/be/storage`

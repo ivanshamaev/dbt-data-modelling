@@ -31,3 +31,9 @@ models:
           arguments:
             stage: ref('stg_in_erp__products')
             entity: erp__products
+  - name: obs_in_crm__promotions
+    data_tests:
+      - observed_once:
+          arguments:
+            stage: ref('stg_in_crm__promotions')
+            entity: crm__promotions

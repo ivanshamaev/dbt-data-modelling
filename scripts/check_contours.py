@@ -22,6 +22,14 @@ def check(manifest):
     def contour(node):
         return Path(node["original_file_path"]).parts[1]
 
+    def layer(node):
+        return Path(node["original_file_path"]).parts[2]
+
+    entry_layers = {"staging", "observations", "bronze"}
+    core_layers = {"core", "star", "silver"}
+    entry_models = set()
+    core_ancestors = set()
+    pending = []
     for key, node in nodes.items():
         if node["resource_type"] not in {"model", "test"}:
             continue
@@ -39,11 +47,25 @@ def check(manifest):
         relations[node["relation_name"]].append(key)
         if own not in contours:
             errors.append(f"Модель вне пяти контуров: {key}")
+        if layer(node) in entry_layers:
+            entry_models.add(key)
+        if layer(node) in core_layers:
+            pending.append(key)
         for dependency in node["depends_on"]["nodes"]:
             if dependency in sources:
                 inputs[own].add(dependency)
             if dependency in models and contour(models[dependency]) != own:
                 errors.append(f"Чужой контур: {key} → {dependency}")
+            if layer(node) in {"marts", "gold"}:
+                if dependency not in models or layer(models[dependency]) not in core_layers | {"marts", "gold"}:
+                    errors.append(f"Витрина {own} обходит ядро: {key} → {dependency}")
+    while pending:
+        key = pending.pop()
+        if key not in core_ancestors:
+            core_ancestors.add(key)
+            pending.extend(d for d in models[key]["depends_on"]["nodes"] if d in models)
+    for key in sorted(entry_models - core_ancestors):
+        errors.append(f"Нет пути в ядро {contour(models[key])}: {key}")
     for name in contours:
         for source in sorted(sources - inputs[name]):
             errors.append(f"Нет прямого чтения источника: {name} → {source}")

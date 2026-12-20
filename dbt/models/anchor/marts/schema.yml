@@ -55,3 +55,42 @@ models:
           - accepted_values:
               arguments:
                 values: ['promo', 'organic']
+
+  - name: agg_anc_net_sales_daily
+    description: Продажи после возвратов и чистые платежи по дате исходного заказа.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [sales_date, channel]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "net_revenue_amt = net_payment_amt"
+    columns:
+      - name: net_revenue_amt
+        data_tests: [not_null]
+      - name: net_payment_amt
+        data_tests: [not_null]
+
+  - name: agg_anc_returns_daily
+    description: События, количество товара и сумма возвратов в день возврата.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [return_date, channel]
+    columns:
+      - name: refund_amt
+        data_tests: [not_null]
+
+  - name: agg_anc_inventory_daily
+    description: Остатки в магазине с категорией товара на дату снимка.
+    data_tests:
+      - inventory_matches_source:
+          arguments:
+            inventory: ref('stg_anc_erp__inventory')
+            categories: ref('stg_anc_erp__categories')
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [snap_date, store_id, product_id]
+    columns:
+      - name: qty_available
+        data_tests: [not_null]

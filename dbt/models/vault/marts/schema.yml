@@ -70,3 +70,17 @@ models:
           - accepted_values:
               arguments:
                 values: ['promo', 'organic']
+
+  - name: im_inventory_daily
+    description: Остатки в магазине с категорией товара на дату снимка.
+    data_tests:
+      - inventory_matches_source:
+          arguments:
+            inventory: ref('stg_dv_erp__inventory')
+            categories: ref('stg_dv_erp__categories')
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [snap_date, store_id, product_id]
+    columns:
+      - name: qty_available
+        data_tests: [not_null]

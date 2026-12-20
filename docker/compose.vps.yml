@@ -7,6 +7,11 @@ services:
     ports: !override ["127.0.0.1:8181:8181"]
   rustfs:
     ports: !reset []
+    # StarRocks открывает много одновременных S3-соединений при сборке Iceberg.
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 524288
   starrocks:
     ports: !reset []
     volumes: !override

@@ -17,13 +17,13 @@ GREY, RULE, TEAL = "#84919e", "#dde3e8", "#148075"
 COPPER, GOLD, DBT = "#ba5514", "#986400", "#e6553b"
 
 # Each row represents a separate dbt branch, not a sequence of methodologies.
-# Folder, title, transformation, vertical centre in Graphviz points.
+# Folder, title, transformation. Row heights follow the number of marts.
 BRANCHES = [
-    ("inmon", "Inmon", "3НФ · int_*", 342),
-    ("kimball", "Kimball", "Звезда · dim_* · fact_*", 420),
-    ("vault", "Data Vault", "Hub · Link · Satellite", 508),
-    ("anchor", "Anchor", "6НФ → latest_anc_*", 596),
-    ("medallion", "Medallion", "Silver · slv_*", 674),
+    ("inmon", "Inmon", "3НФ · int_*"),
+    ("kimball", "Kimball", "Звезда · dim_* · fact_*"),
+    ("vault", "Data Vault", "Hub · Link · Satellite"),
+    ("anchor", "Anchor", "6НФ → latest_anc_*"),
+    ("medallion", "Medallion", "Silver · slv_*"),
 ]
 
 
@@ -83,11 +83,17 @@ def arrow(a, b, *points, color=MUTED, style="dotted"):
 
 def draw():
     outputs = {name: marts(name) for name, *_ in BRANCHES}
+    heights = {name: max(64, 20 * len(views) + 8) for name, views in outputs.items()}
+    top = 300
+    bottom = top + sum(heights.values()) + 8 * (len(heights) - 1)
+    # Reserve 86 points below the rows for the StarRocks logo and caption.
+    footer = bottom + 86
+    center, height = (244 + footer) / 2, footer - 244
     for key, x, y, text in [("generation", 152, 28, "Генерация данных"),
                             ("batch", 162, 220, "Пакетная обработка"),
-                            ("lake", 124, 852, "Озеро данных")]:
+                            ("lake", 124, footer + 64, "Озеро данных")]:
         label(key, x, y, text, 24, BLUE, True, 235)
-    for y in (190, 820):
+    for y in (190, footer + 32):
         Node(nodeid=f"rule_{y}", color=RULE, penwidth="0", style="filled", fillcolor=RULE,
              **position(722, y, 1410, 1.5))
 
@@ -103,14 +109,14 @@ def draw():
     label("build", 887, 81, "dbt build", 26, INK, True)
     label("adapter", 887, 115, "dbt-starrocks", 20, MUTED)
     counts = [(len(models(".")), "моделей dbt"), (len(outputs), "контуров"),
-              (sum(map(len, outputs.values())), "витрин")]
+              (sum(map(len, outputs.values())), "витрины")]
     for i, (count, caption) in enumerate(counts):
         x = 1082 + i * 136
         label(f"count_{i}", x, 83, str(count), 36, BLUE, True, 125)
         label(f"caption_{i}", x, 119, caption, 18, MUTED, width=125)
 
     # Two schemas in one database, read via one external JDBC catalog.
-    jdbc = box("erp_pg", 245, 516, 122, 544)
+    jdbc = box("erp_pg", 245, center, 122, height)
     picture("jdbc_source", 245, 465, 66, 66, Postgresql)
     label("jdbc", 245, 526, "JDBC", 25, INK, True, 120)
     label("catalog", 245, 558, "erp_pg", 21, BLUE, width=120)
@@ -121,7 +127,7 @@ def draw():
         arrow(pg, source, (476, 161), (476, 172), (16, 172), (16, y), (49, y))
         arrow(source, jdbc, (135, y), (184, y))
 
-    warehouse = box("StarRocks", 764, 516, 832, 544, MUTED, solid=True)
+    warehouse = box("StarRocks", 764, center, 832, height, MUTED, solid=True)
     label("dwh", 1060, 223, "Хранилище данных", 21, TEAL, True, 250)
     arrow(dbt, warehouse, (748, 150), (748, 244), color=DBT, style="dashed")
     label("input", 462, 275, "Загрузка", 25, COPPER, True)
@@ -130,7 +136,9 @@ def draw():
     for x in (595, 891):
         picture(f"dbt_{x}", x, 275, 36, 36, Dbt)
 
-    for name, title, detail, y in BRANCHES:
+    for name, title, detail in BRANCHES:
+        y = top + heights[name] / 2
+        top += heights[name] + 8
         layer = "bronze" if name == "medallion" else "staging"
         schema = "med_bronze" if name == "medallion" else name + "_stage"
         entry = box(schema, 461, y, 178, 64, "#cf783d", title=schema,
@@ -138,38 +146,39 @@ def draw():
         arrow(jdbc, entry, (306, y), (372, y))
         core = box(name, 745, y, 222, 64, title=title, lines=(detail,))
         views = outputs[name]
-        mart = box(name + "_marts", 1039, y, 242, 20 * len(views) + 8,
+        mart = box(name + "_marts", 1039, y, 242, heights[name],
                    "#d4a632", lines=views, ink="#775100")
         arrow(entry, core, (550, y), (634, y))
         arrow(core, mart, (856, y), (918, y))
-    picture("engine", 580, 749, 253, 56, "starrocks")
-    label("native", 919, 737, "default_catalog.analytics", 19, TEAL, True, 302)
-    label("native_models", 919, 761, "Звезда и витрины Kimball", 18, MUTED, width=302)
+    picture("engine", 580, bottom + 47, 253, 56, "starrocks")
+    label("native", 919, bottom + 35, "default_catalog.analytics", 19, TEAL, True, 302)
+    label("native_models", 919, bottom + 59, "Звезда и витрины Kimball", 18, MUTED, width=302)
 
-    analytics = box("analytics", 1323, 516, 206, 544)
-    arrow(warehouse, analytics, (1180, 516), (1220, 516))
+    analytics = box("analytics", 1323, center, 206, height)
+    arrow(warehouse, analytics, (1180, center), (1220, center))
     label("use", 1323, 277, "Аналитика", 23, INK, True)
     picture("chart", 1323, 348, 85, 77, "sales")
-    for i, text in enumerate(("Продажи по дням", "LTV клиентов", "Эффект акций")):
+    for i, text in enumerate(("Продажи по дням", "LTV клиентов", "Эффект акций",
+                              "Чистая выручка", "Возвраты и остатки")):
         label(f"metric_{i}", 1323, 413 + i * 27, text, 19)
-    picture("compare", 1323, 543, 84, 76, "reconcile")
-    label("reconcile", 1323, 611, "make reconcile", 20, TEAL, True)
-    label("compare_cores", 1323, 639, "Сверка контуров", 18)
-    label("kpi", 1323, 701, "make kpi", 20, TEAL, True)
-    label("kimball_kpi", 1323, 729, "13 KPI по звезде", 18)
-    label("kimball_star", 1323, 752, "Kimball", 18)
+    picture("compare", 1323, 620, 84, 76, "reconcile")
+    label("reconcile", 1323, 705, "make reconcile", 20, TEAL, True)
+    label("compare_cores", 1323, 733, "Сверка контуров", 18)
+    label("kpi", 1323, 815, "make kpi", 20, TEAL, True)
+    label("kimball_kpi", 1323, 843, "13 KPI по звезде", 18)
+    label("kimball_star", 1323, 866, "Kimball", 18)
 
-    lake = box("iceberg", 764, 921, 832, 134)
-    arrow(warehouse, lake, (696, 788), (696, 854), color=TEAL, style="dashed")
-    arrow(lake, warehouse, (832, 854), (832, 788), color=TEAL, style="dashed")
-    label("write", 647, 833, "Запись", 17, TEAL, width=90)
-    label("read", 882, 833, "Чтение", 17, TEAL, width=90)
-    picture("iceberg_format", 480, 902, 197, 55, "iceberg")
-    picture("lakekeeper", 690, 902, 70, 70, "lakekeeper")
-    label("rest", 798, 904, "Lakekeeper", 25, INK, True, 150)
-    picture("rustfs", 1040, 902, 179, 40, "rustfs")
+    lake = box("iceberg", 764, footer + 133, 832, 134)
+    arrow(warehouse, lake, (696, footer), (696, footer + 66), color=TEAL, style="dashed")
+    arrow(lake, warehouse, (832, footer + 66), (832, footer), color=TEAL, style="dashed")
+    label("write", 647, footer + 45, "Запись", 17, TEAL, width=90)
+    label("read", 882, footer + 45, "Чтение", 17, TEAL, width=90)
+    picture("iceberg_format", 480, footer + 114, 197, 55, "iceberg")
+    picture("lakekeeper", 690, footer + 114, 70, 70, "lakekeeper")
+    label("rest", 798, footer + 116, "Lakekeeper", 25, INK, True, 150)
+    picture("rustfs", 1040, footer + 114, 179, 40, "rustfs")
     for x, caption in [(480, "Таблицы Iceberg"), (764, "REST-каталог"), (1040, "Файлы в S3")]:
-        label(f"storage_{x}", x, 955, caption, 19, MUTED)
+        label(f"storage_{x}", x, footer + 167, caption, 19, MUTED)
 
 
 def embed_images(path):

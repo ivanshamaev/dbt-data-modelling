@@ -193,3 +193,78 @@ models:
   - name: latest_anc_order_line
     description: Широкий view строки заказа (сумма + ties).
 
+
+  - name: anc_store
+    columns:
+      - name: store_id
+        data_tests: [unique, not_null]
+
+  - name: anc_category
+    columns:
+      - name: category_id
+        data_tests: [unique, not_null]
+
+  - name: anc_return
+    columns:
+      - name: return_id
+        data_tests: [unique, not_null]
+
+  - name: anc_payment
+    columns:
+      - name: payment_id
+        data_tests: [unique, not_null]
+
+  - name: tie_category_parent
+    columns:
+      - name: category_id
+        data_tests: [unique, not_null]
+      - name: parent_category_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('anc_category')
+                field: category_id
+
+  - name: tie_product_category
+    description: Принадлежность товара категории по дням, правая граница исключена.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [product_id, valid_from]
+    columns:
+      - name: category_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('anc_category')
+                field: category_id
+      - name: product_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('anc_product')
+                field: product_id
+
+  - name: latest_anc_payment
+    columns:
+      - name: payment_id
+        data_tests: [unique, not_null]
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('anc_order')
+                field: order_id
+
+  - name: latest_anc_return
+    columns:
+      - name: return_id
+        data_tests: [unique, not_null]
+      - name: order_line_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('anc_order_line')
+                field: order_line_id

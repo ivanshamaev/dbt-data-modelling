@@ -113,7 +113,7 @@ fmt: ## sqlfluff: автоформатирование моделей/макро
 
 # --- KPI и reconciliation ------------------------------------------------------
 
-.PHONY: kpi reconcile rebuild
+.PHONY: kpi reconcile reconcile-extra rebuild
 kpi: ## 13 KPI-запросов к звезде Kimball
 	@set -e; for i in $$(seq -w 1 13); do \
 	  echo "=== KPI $$i ==="; \
@@ -122,6 +122,9 @@ kpi: ## 13 KPI-запросов к звезде Kimball
 
 reconcile: ## сверка ядер (M2: 3NF ↔ звезда; M3 добавит vault/anchor)
 	set -o pipefail; $(MYSQL) --batch --raw < tests/reconcile.sql | $(COMPOSE) exec -T dbt python /scripts/check_reconciliation.py
+
+reconcile-extra: ## сверка возвратов, чистой выручки и остатков с PostgreSQL и категорий с Kimball
+	bash scripts/check_extended_marts.sh
 
 rebuild: ## пересборка модели с потомками: make rebuild m=fact_sales (гл. 13)
 	@if [ -z "$$m" ]; then echo "usage: make rebuild m=<model>"; exit 1; fi

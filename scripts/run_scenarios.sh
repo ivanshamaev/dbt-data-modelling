@@ -43,6 +43,8 @@ for phase in 00 01 02 03; do
         echo 'Наблюдения изменяемых источников и времена Anchor не изменились'
     fi
 done
+sed "s/PREFIX/$PREFIX/g" tests/scenarios/anchor.sql | "${MYSQL[@]}" > "$OUT/anchor.tsv"
+diff -u tests/scenarios/anchor-expected.tsv "$OUT/anchor.tsv"
 echo '==> Перезалив старого дня через штатный скрипт'
 DAY=2026-10-10 ONLY=erp__orders DBT_CONTEXT="$CONTEXT" DBT_EXCLUDE="bronze_orders_daily_volume_bounds bronze_inventory_daily_volume_bounds" bash scripts/reload_day.sh > "$OUT/reload.log" 2>&1
 verify 03 reload
@@ -68,4 +70,6 @@ echo '==> Исправление механики промо внутри биз
 sed "s/PREFIX/$PREFIX/g" tests/scenarios/promo-mechanics.sql | "${MYSQL[@]}" > "$OUT/promo-mechanics.tsv"
 diff -u tests/scenarios/promo-mechanics-expected.tsv "$OUT/promo-mechanics.tsv"
 verify 03 after-promo-mechanics
+sed "s/PREFIX/$PREFIX/g" tests/scenarios/inmon.sql | "${MYSQL[@]}" > "$OUT/inmon.tsv"
+diff -u tests/scenarios/inmon-expected.tsv "$OUT/inmon.tsv"
 echo "Сценарии завершены: $OUT"

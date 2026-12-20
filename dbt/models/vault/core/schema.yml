@@ -275,3 +275,45 @@ models:
           arguments:
             combination_of_columns: [customer_hk, as_of_date]
 
+
+  - name: h_category
+    description: Бизнес-ключ категории ERP.
+    columns:
+      - name: category_hk
+        data_tests: [unique, not_null]
+      - name: category_id
+        data_tests: [unique, not_null]
+
+  - name: s_category_erp
+    description: Изменения названия и родительской категории по времени наблюдения.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [category_hk, load_ts]
+    columns:
+      - name: category_hk
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('h_category')
+                field: category_hk
+      - name: parent_category_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('h_category')
+                field: category_id
+
+  - name: b_product_categories
+    description: Категория товара по бизнес-дням, правая граница исключена.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [product_hk, valid_from]
+    columns:
+      - name: category_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('h_category')
+                field: category_id
